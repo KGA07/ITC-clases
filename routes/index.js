@@ -1,4 +1,4 @@
-'use strict';
+﻿'use strict';
 const express = require('express');
 const { Router } = express;
 const appCtrl = require('../controllers/appController');
@@ -15,26 +15,25 @@ const practicasCtrl = require('../controllers/practicasController');
 
 const router = Router();
 
-// ── Autenticacion ──────────────────────────────────────────────────────────
+// â”€â”€ Autenticacion â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.post('/login', authLimiter, loginRateLimiter, appCtrl.login);
 router.post('/refresh', authLimiter, appCtrl.refresh);
 router.post('/logout', appCtrl.logout);
 
-// ── Catalogo de clases (restringido a profesor/admin) ──────────────────────
+// â”€â”€ Catalogo de clases (restringido a profesor/admin) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.get('/catalogo', apiLimiter, auth, profAuth, catalogCtrl.readCatalog);
 router.get('/curso/:id', apiLimiter, auth, profAuth, catalogCtrl.readCurso);
 router.get('/clase/:id', apiLimiter, auth, profAuth, catalogCtrl.readClase);
 router.get('/buscar', apiLimiter, auth, profAuth, catalogCtrl.search);
 
-<<<<<<< HEAD
-// ── Alumnos: gestion docente + aula del alumno ─────────────────────────────
+// â”€â”€ Alumnos: gestion docente + aula del alumno â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.get('/alumnos', apiLimiter, auth, profAuth, alumnosCtrl.listar);
 router.post('/alumnos', apiLimiter, auth, profAuth, alumnosCtrl.crear);
 router.put('/alumnos/:id', apiLimiter, auth, profAuth, alumnosCtrl.actualizar);
 router.delete('/alumnos/:id', apiLimiter, auth, profAuth, alumnosCtrl.borrar);
 router.post('/alumnos/:id/password', apiLimiter, auth, profAuth, alumnosCtrl.cambiarPassword);
 
-// ── Docentes: ABM solo para administrador ──────────────────────────────────
+// â”€â”€ Docentes: ABM solo para administrador â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.get('/docentes', apiLimiter, auth, adminAuth, docentesCtrl.listar);
 router.post('/docentes', apiLimiter, auth, adminAuth, docentesCtrl.crear);
 router.put('/docentes/:id', apiLimiter, auth, adminAuth, docentesCtrl.actualizar);
@@ -43,15 +42,15 @@ router.post('/docentes/:id/password', apiLimiter, auth, adminAuth, docentesCtrl.
 // vista previa del panel del docente (solo admin): token temporal por URL
 router.post('/docentes/:id/impersonar', apiLimiter, auth, adminAuth, docentesCtrl.impersonar);
 
-// ── Aula del profesor: habilitación de clases + asistencia ─────────────────
+// â”€â”€ Aula del profesor: habilitaciÃ³n de clases + asistencia â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 router.get('/prof/panel', apiLimiter, auth, profAuth, aulaCtrl.panel);
 router.get('/prof/clase/:id', apiLimiter, auth, profAuth, aulaCtrl.claseDocente);
 router.put('/prof/habilitacion', apiLimiter, auth, profAuth, aulaCtrl.habilitar);
 router.put('/prof/asistencia', apiLimiter, auth, profAuth, aulaCtrl.asistencia);
 
-// ── Practicas del docente: subo/listo/borro en MIS clases ──────────────────
+// â”€â”€ Practicas del docente: subo/listo/borro en MIS clases â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // El archivo baja por la ruta abierta a docente y alumno (dual-auth adentro):
-// GET /api/practicas/:id/file — con ?dl=1 fuerza la descarga (attachment).
+// GET /api/practicas/:id/file â€” con ?dl=1 fuerza la descarga (attachment).
 router.post('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.subir);
 router.get('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.listar);
 router.delete('/prof/practicas/:id', apiLimiter, auth, profAuth, practicasCtrl.borrar);
@@ -67,12 +66,12 @@ router.get('/alumno/clase/:id', apiLimiter, auth, alumnoAuth, alumnosCtrl.claseA
 router.get('/alumno/progreso', apiLimiter, auth, alumnoAuth, alumnosCtrl.progresoVer);
 router.put('/alumno/progreso', apiLimiter, auth, alumnoAuth, alumnosCtrl.progresoMarcar);
 
-// Gestor docente (estado + acciones locales de regeneración)
+// Gestor docente (estado + acciones locales de regeneraciÃ³n)
 router.get('/gestor', apiLimiter, auth, profAuth, gestorCtrl.estado);
 router.get('/gestor/accion', apiLimiter, auth, profAuth, gestorCtrl.estadoAccion);
 router.post('/gestor/accion', apiLimiter, auth, profAuth, gestorCtrl.accion);
 
-// ── Visor de materiales de Drive (inline en el sitio) ───────────────────────
+// â”€â”€ Visor de materiales de Drive (inline en el sitio) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Sirve el archivo con el Content-Type correcto para renderizar HTML dentro
 // del aula (la vista de Drive solo muestra el codigo fuente).
 router.get('/media/:fileId', apiLimiter, auth, serveFile);
