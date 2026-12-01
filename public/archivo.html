@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archivo - ITC Aula Virtual</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/img/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="/config.js"></script>
+  <script src="/js/common.js"></script>
+  <style>
+    body { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+    .visor-bar {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+      background: var(--surface); flex: none; min-height: 52px;
+    }
+    .visor-bar .nombre { font-weight: 700; font-size: 14px; margin: 0; flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .visor-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+  </style>
+</head>
+<body>
+  <div class="visor-bar">
+    <button type="button" class="btn btn-ghost btn-sm" onclick="history.length>1?history.back():location.href='/inicio'">← Volver</button>
+    <p class="nombre" id="titulo">Archivo</p>
+    <button type="button" class="btn btn-ghost btn-sm" id="btnPestania">↗ Nueva pestaña</button>
+    <a class="btn btn-primary btn-sm" id="btnDescargar" href="#" download>⬇ Descargar</a>
+  </div>
+  <iframe class="visor-frame" id="visor" title="Material de la clase"
+    sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-popups"></iframe>
+  <script src="/js/archivo.js"></script>
+</body>
+</html>

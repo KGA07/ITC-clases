@@ -49,7 +49,8 @@ const pages = {
   '/gestor': 'gestor.html',
   '/profesor': 'profesor.html',
   '/alumno': 'alumno.html',
-  '/visor': 'visor.html'
+  '/visor': 'visor.html',
+  '/archivo': 'archivo.html'
 };
 Object.entries(pages).forEach(([route, file]) => {
   app.get(route, (req, res) => res.sendFile(path.join(publicDir, file)));

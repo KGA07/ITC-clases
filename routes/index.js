@@ -4,6 +4,7 @@ const { Router } = express;
 const appCtrl = require('../controllers/appController');
 const catalogCtrl = require('../controllers/catalogController');
 const { auth, profAuth, adminAuth } = require('../middleware/auth');
+const { serveFile } = require('../controllers/mediaController');
 const { apiLimiter, authLimiter } = require('../middleware/rateLimit');
 const { loginRateLimiter } = require('../middleware/security');
 const gestorCtrl = require('../controllers/gestorController');
@@ -25,6 +26,7 @@ router.get('/curso/:id', apiLimiter, auth, profAuth, catalogCtrl.readCurso);
 router.get('/clase/:id', apiLimiter, auth, profAuth, catalogCtrl.readClase);
 router.get('/buscar', apiLimiter, auth, profAuth, catalogCtrl.search);
 
+<<<<<<< HEAD
 // ── Alumnos: gestion docente + aula del alumno ─────────────────────────────
 router.get('/alumnos', apiLimiter, auth, profAuth, alumnosCtrl.listar);
 router.post('/alumnos', apiLimiter, auth, profAuth, alumnosCtrl.crear);
@@ -69,5 +71,10 @@ router.put('/alumno/progreso', apiLimiter, auth, alumnoAuth, alumnosCtrl.progres
 router.get('/gestor', apiLimiter, auth, profAuth, gestorCtrl.estado);
 router.get('/gestor/accion', apiLimiter, auth, profAuth, gestorCtrl.estadoAccion);
 router.post('/gestor/accion', apiLimiter, auth, profAuth, gestorCtrl.accion);
+
+// ── Visor de materiales de Drive (inline en el sitio) ───────────────────────
+// Sirve el archivo con el Content-Type correcto para renderizar HTML dentro
+// del aula (la vista de Drive solo muestra el codigo fuente).
+router.get('/media/:fileId', apiLimiter, auth, serveFile);
 
 module.exports = router;
