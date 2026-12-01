@@ -1,0 +1,212 @@
+<!doctype html><html lang="es"><head>
+  <meta name="viewport" content="width=device-width, initial-scale=1"><meta charset="utf-8"><title>Comandos CMD - Analisis del sistema</title>
+<style>
+:root{--mag:#FF2ED1;--cian:#22E0FF;--txt:#EAF2FF;--fondo:#070A1A;--card:rgba(27,11,58,.55);--borde:rgba(34,224,255,.22)}
+*{box-sizing:border-box} html,body{margin:0;padding:0;background:var(--fondo);color:var(--txt);font-family:'Segoe UI',Arial,sans-serif}
+body{min-height:100vh;background:radial-gradient(1200px 620px at 12% 8%,#1B0B3A 0%,#0A1030 45%,#070A1A 100%)}
+.barra{position:sticky;top:0;left:0;right:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:rgba(7,10,26,.92);z-index:20;border-bottom:1px solid rgba(34,224,255,.22);backdrop-filter:blur(6px)}
+.barra .logos{display:flex;gap:8px;align-items:center;background:#fff;padding:3px 10px;border-radius:5px}
+.barra .logos img{height:26px}
+.barra .acciones{display:flex;gap:8px;align-items:center}
+.barra a,.barra button{font-size:11px;font-weight:700;text-decoration:none;padding:8px 13px;border-radius:4px;cursor:pointer;border:1px solid rgba(34,224,255,.5)}
+.barra a.pdf{background:linear-gradient(90deg,var(--mag),#B03BFF);color:#fff;border:none;box-shadow:0 0 18px rgba(255,46,209,.45)}
+.barra a.prac,.barra button{background:rgba(34,224,255,.12);color:var(--cian)}
+.contenido{max-width:1100px;margin:0 auto;padding:32px 24px 60px}
+.portada{padding:40px 0 24px;border-bottom:1px solid rgba(34,224,255,.18);margin-bottom:28px}
+.portada .kicker{color:var(--cian);font-size:12px;letter-spacing:4px;margin-bottom:10px}
+.portada h1{font-size:46px;line-height:1.05;margin:0 0 12px;text-shadow:0 0 34px rgba(34,224,255,.4)}
+.portada p{font-size:17px;line-height:1.5;color:#C9D6EA;max-width:820px;margin:0 0 6px}
+.seccion{margin:34px 0 18px}
+.seccion .kicker{color:var(--mag);font-size:11px;letter-spacing:3px;margin-bottom:6px}
+.seccion h2{font-size:28px;margin:0 0 6px;text-shadow:0 0 22px rgba(255,46,209,.3)}
+.seccion .bajada{font-size:15px;color:#C9D6EA;margin:0 0 14px;max-width:820px}
+.cmd{background:var(--card);border:1px solid var(--borde);border-radius:10px;padding:16px 18px;margin:14px 0;box-shadow:0 0 24px rgba(34,224,255,.08)}
+.cmd .nombre{font-family:'Consolas','Courier New',monospace;font-size:16px;color:var(--cian);font-weight:700;margin:0 0 6px;display:block;word-break:break-all}
+.cmd .que{font-size:14px;line-height:1.5;color:#DCE8FA;margin:0 0 8px}
+.cmd .ej{font-size:13px;line-height:1.5;color:#AFC3E0;margin:6px 0 0;padding-left:12px;border-left:2px solid rgba(255,46,209,.4)}
+.cmd .ej code{font-family:'Consolas','Courier New',monospace;color:#FFB3EC;display:block;margin:2px 0}
+.cmd .nota{font-size:12px;color:#8FA3BF;margin-top:6px;font-style:italic}
+.indice{background:var(--card);border:1px solid var(--borde);border-radius:10px;padding:16px 20px;margin:18px 0}
+.indice h3{font-size:14px;color:var(--cian);margin:0 0 8px;letter-spacing:2px}
+.indice ul{columns:2;column-gap:24px;padding-left:18px;margin:0;font-size:13px;line-height:1.7}
+.indice a{color:#DCE8FA;text-decoration:none}
+.indice a:hover{color:var(--mag)}
+.pasos{background:var(--card);border:1px solid var(--borde);border-radius:10px;padding:16px 20px;margin:24px 0}
+.pasos h3{font-size:14px;color:var(--mag);margin:0 0 8px;letter-spacing:2px}
+.pasos ol{font-size:14px;line-height:1.7;padding-left:22px;margin:0;color:#DCE8FA}
+.pasos li{margin-bottom:4px}
+footer{border-top:1px solid rgba(34,224,255,.18);padding:20px 0 10px;color:#8FA3BF;font-size:12px;text-align:center}
+@media print{body{background:#fff;color:#000}.barra{display:none}.cmd,.indice,.pasos{background:#f5f5f5;border-color:#ccc;box-shadow:none}.cmd .nombre{color:#0B5FFF}.seccion h2{color:#000;text-shadow:none}}
+body.claro{--txt:#14213D;--fondo:#F5F7FB;background:#F5F7FB;color:#14213D}
+body.claro .portada p,body.claro .seccion .bajada,body.claro .cmd .que{color:#33415C}
+body.claro .cmd{background:#fff;border-color:#D7E0EA}
+body.claro .indice,body.claro .pasos{background:#fff;border-color:#D7E0EA}
+body.claro .cmd .nombre{color:#0B5FFF}
+body.claro .barra{background:rgba(255,255,255,.96);border-bottom:1px solid #D7E0EA}
+body.claro .barra a.pdf{background:#0B5FFF;color:#fff;box-shadow:none}
+body.claro .barra a.prac,body.claro .barra button{background:#EAF1FF;color:#0B5FFF;border-color:#0B5FFF}
+</style></head><body>
+<header class="barra"><div class="logos"><img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0iVVRGLTgiPz4NCjwhRE9DVFlQRSBzdmcgUFVCTElDICItLy9XM0MvL0RURCBTVkcgMS4xLy9FTiIgImh0dHA6Ly93d3cudzMub3JnL0dyYXBoaWNzL1NWRy8xLjEvRFREL3N2ZzExLmR0ZCI+DQo8IS0tIENyZWF0b3I6IENvcmVsRFJBVyAyMDIxLjUgLS0+DQo8c3ZnIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSIgd2lkdGg9IjE2LjY1NjljbSIgaGVpZ2h0PSI2LjgyODExY20iIHZlcnNpb249IjEuMSIgc3R5bGU9InNoYXBlLXJlbmRlcmluZzpnZW9tZXRyaWNQcmVjaXNpb247IHRleHQtcmVuZGVyaW5nOmdlb21ldHJpY1ByZWNpc2lvbjsgaW1hZ2UtcmVuZGVyaW5nOm9wdGltaXplUXVhbGl0eTsgZmlsbC1ydWxlOmV2ZW5vZGQ7IGNsaXAtcnVsZTpldmVub2RkIg0Kdmlld0JveD0iMCAwIDE2Njk4LjA2IDY4NDQuOTciDQogeG1sbnM6eGxpbms9Imh0dHA6Ly93d3cudzMub3JnLzE5OTkveGxpbmsiDQogeG1sbnM6eG9kbT0iaHR0cDovL3d3dy5jb3JlbC5jb20vY29yZWxkcmF3L29kbS8yMDAzIj4NCiA8ZGVmcz4NCiAgPHN0eWxlIHR5cGU9InRleHQvY3NzIj4NCiAgIDwhW0NEQVRBWw0KICAgIC5zdHIwIHtzdHJva2U6IzAzMzk4MjtzdHJva2Utd2lkdGg6MjAuMDU7c3Ryb2tlLW1pdGVybGltaXQ6MjIuOTI1Nn0NCiAgICAuc3RyMSB7c3Ryb2tlOiMwMzM5ODI7c3Ryb2tlLXdpZHRoOjcuNjQ7c3Ryb2tlLW1pdGVybGltaXQ6MjIuOTI1Nn0NCiAgICAuZmlsMCB7ZmlsbDojMDAzMzgwO2ZpbGwtcnVsZTpub256ZXJvfQ0KICAgIC5maWwxIHtmaWxsOiMwMTMzODA7ZmlsbC1ydWxlOm5vbnplcm99DQogICAgLmZpbDIge2ZpbGw6IzAxMzQ4MDtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMyB7ZmlsbDojMDEzNDgxO2ZpbGwtcnVsZTpub256ZXJvfQ0KICAgIC5maWw0IHtmaWxsOiMwMjM0ODE7ZmlsbC1ydWxlOm5vbnplcm99DQogICAgLmZpbDUge2ZpbGw6IzAyMzU4MTtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsNiB7ZmlsbDojMDMzNTgxO2ZpbGwtcnVsZTpub256ZXJvfQ0KICAgIC5maWw3IHtmaWxsOiMwMzM1ODI7ZmlsbC1ydWxlOm5vbnplcm99DQogICAgLmZpbDgge2ZpbGw6IzAzMzY4MjtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTYzIHtmaWxsOiMwMzM5ODI7ZmlsbC1ydWxlOm5vbnplcm99DQogICAgLmZpbDkge2ZpbGw6IzA0MzY4MjtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTAge2ZpbGw6IzA0Mzc4MjtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTEge2ZpbGw6IzA1Mzc4MjtmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTIge2ZpbGw6IzA1Mzc4MztmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTMge2ZpbGw6IzA2Mzg4MztmaWxsLXJ1bGU6bm9uemVyb30NCiAgICAuZmlsMTQ... (line truncated to 2000 chars)"></div><div class="acciones"><button id="tema" type="button">Claro</button><a class="prac" href="res/1_Clase 5 - Análisis de la PC con herramientas.html">Volver a la clase</a><a class="pdf" href="#" onclick="window.print();return false;">Imprimir / Guardar PDF</a></div></header>
+<main class="contenido">
+<section class="portada">
+<div class="kicker">DIAGNÓSTICO Y MANTENIMIENTO  -  ITC</div>
+<h1>Comandos de CMD para analizar el sistema</h1>
+<p>Material de referencia de la Clase 5. Comandos de la consola de Windows (CMD) para diagnosticar disco, archivos del sistema, hardware, red, procesos y energía, con la explicación de qué hace cada uno y un orden sugerido para armar el informe.</p>
+<p style="font-size:13px;color:#8FA3BF">Para abrir la consola como Administrador: clic derecho sobre "Símbodo del sistema" → Ejecutar como administrador. Para guardar la salida de un comando en un archivo: agregar  <code style="color:var(--cian)"> &gt; C:\salida.txt</code>  al final.</p>
+</section>
+
+<div class="indice"><h3>ÍNDICE</h3><ul>
+<li><a href="#d1">1. Disco y sistema de archivos</a></li>
+<li><a href="#d2">2. Archivos del sistema e imagen de Windows</a></li>
+<li><a href="#d3">3. Información del equipo (inventario)</a></li>
+<li><a href="#d4">4. Procesos, servicios y rendimiento</a></li>
+<li><a href="#d5">5. Red</a></li>
+<li><a href="#d6">6. Energía y batería (notebooks)</a></li>
+<li><a href="#d7">7. Eventos y registro</a></li>
+<li><a href="#d8">8. Rendimiento y tiempos</a></li>
+<li><a href="#d9">9. Otras utilidades de diagnóstico</a></li>
+<li><a href="#orden">Orden sugerido para un informe (15 min)</a></li>
+</ul></div>
+
+<section class="seccion" id="d1"><div class="kicker">01  -  DISCO</div><h2>Disco y sistema de archivos</h2><p class="bajada">Revisar el estado del disco, el espacio libre y la fragmentación.</p>
+
+<div class="cmd"><span class="nombre">chkdsk</span><p class="que">Revisa el sistema de archivos del disco (FAT/NTFS/exFAT) y busca errores de estructura: clusters perdidos, entradas de directorio rotas, sectores defectuosos. Por defecto solo MUESTRA el estado, no repara.</p><div class="ej"><code>chkdsk C:           -> analiza la unidad C: y reporta</code><code>chkdsk C: /f         -> repara errores del sistema de archivos (pide reiniciar si la unidad esta en uso)</code><code>chkdsk C: /r        -> busca sectores defectuosos y recupera datos legibles (/r incluye /f)</code><code>chkdsk C: /x        -> fuerza el desmontaje de la unidad antes de revisarla</code></div><p class="nota">Cuidado: /f y /r pueden tardar mucho en discos grandes. En SSD conviene /scan (Windows 8+) que es mas rapido y no bloquea.</p></div>
+
+<div class="cmd"><span class="nombre">chkdsk C: /scan</span><p class="que">Escaneo en linea del disco (NTFS/exFAT) sin desmontarlo; detecta y repara problemas logicos mientras Windows sigue corriendo.</p></div>
+
+<div class="cmd"><span class="nombre">fsutil dirty query C:</span><p class="que">Dice si la unidad C: esta marcada como "sucia" (dirty bit), es decir, si Windows la va a revisar con chkdsk en el proximo arranque.</p></div>
+
+<div class="cmd"><span class="nombre">fsutil fsinfo drives</span><p class="que">Lista las unidades logicas disponibles en el equipo.</p></div>
+
+<div class="cmd"><span class="nombre">fsutil volume diskfree C:</span><p class="que">Muestra el espacio total, libre y usado de la unidad C:.</p></div>
+
+<div class="cmd"><span class="nombre">defrag C: /A /U /V</span><p class="que">Analiza la fragmentacion de la unidad C: y muestra estadisticas. /A = solo analizar (no desfragmentar), /U = mostrar progreso, /V = verbose. En SSD no desfragmentar: usar "Optimizar unidades" (trim) en su lugar.</p></div>
+
+<div class="cmd"><span class="nombre">cleanmgr /sageset:1  y  cleanmgr /sagerun:1</span><p class="que">/sageset:1 abre el asistente de Liberador de espacio en disco para elegir que categorias limpiar (archivos temporales, papelera, cache). /sagerun:1 ejecuta la limpieza con la configuracion guardada.</p></div>
+</section>
+
+<section class="seccion" id="d2"><div class="kicker">02  -  SISTEMA</div><h2>Archivos del sistema e imagen de Windows</h2><p class="bajada">Reparar archivos protegidos del SO y la imagen de Windows.</p>
+
+<div class="cmd"><span class="nombre">sfc /scannow</span><p class="que">System File Checker. Revisa todos los archivos protegidos del sistema (DLL, EXE del SO) y repara los que estan danados o modificados, usando una copia en cache (WinSxS). Requiere consola como Administrador. Puede tardar 10-20 minutos.</p></div>
+
+<div class="cmd"><span class="nombre">sfc /verifyonly</span><p class="que">Solo verifica, no repara. Util para un primer diagnostico.</p></div>
+
+<div class="cmd"><span class="nombre">DISM /Online /Cleanup-Image /ScanHealth</span><p class="que">Revisa la imagen de Windows en busca de corrupcion (sin reparar). Requiere consola como Administrador.</p></div>
+
+<div class="cmd"><span class="nombre">DISM /Online /Cleanup-Image /CheckHealth</span><p class="que">Chequeo rapido del estado de la imagen (solo dice si esta marcada como reparable o no).</p></div>
+
+<div class="cmd"><span class="nombre">DISM /Online /Cleanup-Image /RestoreHealth</span><p class="que">Repara la imagen de Windows usando Windows Update como fuente. Es el paso previo recomendado antes de sfc /scannow si la imagen esta rota.</p></div>
+
+<div class="cmd"><span class="nombre">DISM /Online /Cleanup-Image /StartComponentCleanup</span><p class="que">Limpia componentes antiguos de WinSxS para liberar espacio.</p></div>
+</section>
+
+<section class="seccion" id="d3"><div class="kicker">03  -  INVENTARIO</div><h2>Información del equipo (inventario)</h2><p class="bajada">Obtener modelo, hardware y configuracion para armar el informe.</p>
+
+<div class="cmd"><span class="nombre">systeminfo</span><p class="que">Muestra SO, version, fabricante, modelo, BIOS, procesador, memoria fisica total/disponible, hotfixes instalados, zona horaria y mas. Util para armar el inventario del informe.</p><div class="ej"><code>systeminfo | findstr /B /C:"OS" /C:"System" /C:"BIOS" /C:"Memory"   -> filtra solo lineas clave</code></div></div>
+
+<div class="cmd"><span class="nombre">hostname  /  ver</span><p class="que">hostname muestra el nombre del equipo. ver muestra la version del sistema operativo (ej. 10.0.19045).</p></div>
+
+<div class="cmd"><span class="nombre">wmic os get Caption,Version,OSArchitecture,BuildNumber</span><p class="que">Devuelve datos basicos del SO en formato tabla.</p></div>
+
+<div class="cmd"><span class="nombre">wmic computersystem get Manufacturer,Model,TotalPhysicalMemory,Username</span><p class="que">Fabricante, modelo de placa, RAM total instalada y usuario.</p></div>
+
+<div class="cmd"><span class="nombre">wmic bios get Manufacturer,Name,Version,ReleaseDate</span><p class="que">Datos del BIOS/UEFI.</p></div>
+
+<div class="cmd"><span class="nombre">wmic cpu get Name,NumberOfCores,NumberOfLogicalProcessors,MaxClockSpeed</span><p class="que">Modelo de CPU, nucleos, hilos y frecuencia maxima.</p></div>
+
+<div class="cmd"><span class="nombre">wmic memorychip get BankLabel,Capacity,Speed,Manufacturer,PartNumber</span><p class="que">Cada modulo de RAM: capacidad, velocidad, fabricante y numero de parte. Equivale a la pestana SPD de CPU-Z.</p></div>
+
+<div class="cmd"><span class="nombre">wmic diskdrive get Model,Size,InterfaceType,Status,SerialNumber</span><p class="que">Discos fisicos instalados, capacidad, interfaz (SATA/NVMe/USB) y estado SMART basico (Status = OK / Pred Fail).</p></div>
+
+<div class="cmd"><span class="nombre">wmic logicaldisk get DeviceID,FileSystem,Size,FreeSpace,VolumeName</span><p class="que">Unidades logicas con su sistema de archivos y espacio libre.</p></div>
+
+<div class="cmd"><span class="nombre">wmic nic get Name,MACAddress,Speed,NetConnectionStatus</span><p class="que">Adaptadores de red con MAC, velocidad y estado de conexion.</p></div>
+
+<div class="cmd"><span class="nombre">wmic path win32_VideoController get Name,AdapterRAM,DriverVersion</span><p class="que">Placa de video, memoria de video y version del controlador.</p></div>
+</section>
+
+<section class="seccion" id="d4"><div class="kicker">04  -  PROCESOS</div><h2>Procesos, servicios y rendimiento</h2><p class="bajada">Ver que esta consumiendo el equipo y que servicios corren.</p>
+
+<div class="cmd"><span class="nombre">tasklist</span><p class="que">Lista todos los procesos en ejecucion con PID, memoria y sesion.</p><div class="ej"><code>tasklist /FI "MEMUSAGE gt 100000" /FO TABLE   -> solo los que usan mas de ~100 MB de RAM</code><code>tasklist /SVC   -> procesos con los servicios que cada uno aloja (util para ver que corre dentro de svchost.exe)</code></div></div>
+
+<div class="cmd"><span class="nombre">taskkill /PID 1234 /F   /   taskkill /IM notepad.exe /F</span><p class="que">Fuerza el cierre de un proceso por PID o por nombre. Usar con cuidado.</p></div>
+
+<div class="cmd"><span class="nombre">sc query   /   sc query type= service state= all   /   net start</span><p class="que">sc query lista los servicios y su estado (RUNNING/STOPPED). La variante muestra todos (activos e inactivos). net start lista solo los que estan corriendo.</p></div>
+
+<div class="cmd"><span class="nombre">driverquery /V   /   driverquery /SI</span><p class="que">/V lista los controladores (drivers) instalados con estado y tipo. /SI lista los controladores con firma digital (firmados o no).</p></div>
+</section>
+
+<section class="seccion" id="d5"><div class="kicker">05  -  RED</div><h2>Red</h2><p class="bajada">Diagnosticar conectividad, DNS y conexiones activas.</p>
+
+<div class="cmd"><span class="nombre">ipconfig   /   ipconfig /all</span><p class="que">Muestra la configuracion IP de cada adaptador (IP, mascara, puerta de enlace, DNS). /all da la version detallada: MAC, DHCP, servidores DNS, sufijo DNS, etc.</p></div>
+
+<div class="cmd"><span class="nombre">ipconfig /flushdns   /   /release   /   /renew</span><p class="que">/flushdns vacia la cache de resolucion DNS (util si un sitio no carga pero otros si). /release libera la IP obtenida por DHCP. /renew solicita una nueva IP al servidor DHCP.</p></div>
+
+<div class="cmd"><span class="nombre">ping 8.8.8.8   /   ping google.com</span><p class="que">Prueba conectividad con el servidor de Google (4 paquetes). ping -t 8.8.8.8 hace ping continuo (Ctrl+C para cortar). Con un nombre de dominio ademas prueba resolucion DNS.</p></div>
+
+<div class="cmd"><span class="nombre">tracert google.com   /   pathping google.com</span><p class="que">tracert muestra la ruta (saltos) que siguen los paquetes hasta el destino. pathping es como tracert pero con estadisticas de perdida por salto. Util para ver donde se corta la conexion.</p></div>
+
+<div class="cmd"><span class="nombre">nslookup google.com</span><p class="que">Consulta DNS y muestra que IP resuelve un nombre.</p></div>
+
+<div class="cmd"><span class="nombre">netstat -ano   /   netstat -b</span><p class="que">-ano lista todas las conexiones y puertos en escucha, con el PID del proceso que los usa (util para detectar malware o servicios no autorizados). -b muestra el ejecutable asociado a cada conexion (requiere administrador).</p></div>
+
+<div class="cmd"><span class="nombre">getmac /V</span><p class="que">Muestra la direccion MAC de cada adaptador de red.</p></div>
+</section>
+
+<section class="seccion" id="d6"><div class="kicker">06  -  ENERGIA</div><h2>Energía y batería (notebooks)</h2><p class="bajada">Diagnosticar consumo y salud de la bateria.</p>
+
+<div class="cmd"><span class="nombre">powercfg /batteryreport</span><p class="que">Genera un informe HTML de la bateria (capacidad de diseno vs. capacidad actual, ciclos de carga, historial). Se guarda en C:\battery-report.html por defecto.</p></div>
+
+<div class="cmd"><span class="nombre">powercfg /energy</span><p class="que">Analiza el consumo de energia durante 60 segundos y genera energy-report.html con problemas de eficiencia (dispositivos que no permiten suspender, etc.).</p></div>
+
+<div class="cmd"><span class="nombre">powercfg /a   /   powercfg /requests</span><p class="que">/a lista los estados de energia disponibles (Suspender, Hibernar). /requests muestra que procesos o drivers impiden que el equipo se suspenda.</p></div>
+</section>
+
+<section class="seccion" id="d7"><div class="kicker">07  -  EVENTOS</div><h2>Eventos y registro</h2><p class="bajada">Revisar los logs del sistema para detectar errores de hardware y drivers.</p>
+
+<div class="cmd"><span class="nombre">eventvwr</span><p class="que">Abre el Visor de eventos (interfaz grafica) con los logs del sistema, aplicaciones y seguridad. Los errores de hardware y drivers aparecen ahi.</p></div>
+
+<div class="cmd"><span class="nombre">wevtutil qe System /c:20 /f:text</span><p class="que">Muestra los ultimos 20 eventos del log del Sistema en texto.</p><div class="ej"><code>wevtutil qe Application /c:20 /f:text   -> ultimos 20 eventos del log de Aplicaciones</code></div></div>
+</section>
+
+<section class="seccion" id="d8"><div class="kicker">08  -  RENDIMIENTO</div><h2>Rendimiento y tiempos</h2><p class="bajada">Monitorear CPU, memoria, disco y red en tiempo real.</p>
+
+<div class="cmd"><span class="nombre">perfmon</span><p class="que">Abre el Monitor de rendimiento (interfaz grafica) con contadores en tiempo real de CPU, memoria, disco y red.</p></div>
+
+<div class="cmd"><span class="nombre">resmon</span><p class="que">Abre el Monitor de recursos, mas detallado que el Administrador de tareas (uso por proceso, E/S de disco, red por proceso).</p></div>
+
+<div class="cmd"><span class="nombre">typeperf "\Processor(_Total)\% Processor Time" -si 1 -sc 10</span><p class="que">Toma 10 muestras del uso de CPU cada 1 segundo y las muestra.</p></div>
+</section>
+
+<section class="seccion" id="d9"><div class="kicker">09  -  OTROS</div><h2>Otras utilidades de diagnóstico</h2><p class="bajada">Herramientas GUI y exportaciones utiles.</p>
+
+<div class="cmd"><span class="nombre">dxdiag</span><p class="que">Abre la Herramienta de diagnostico de DirectX (GUI). Resume equipo, pantalla, sonido y entrada, y permite guardar todo en un archivo.</p></div>
+
+<div class="cmd"><span class="nombre">msinfo32</span><p class="que">Abre Informacion del sistema (GUI): inventario completo de hardware, software y entorno.</p></div>
+
+<div class="cmd"><span class="nombre">driverquery /V &gt; C:\drivers.txt</span><p class="que">Exporta la lista de drivers a un archivo de texto.</p></div>
+
+<div class="cmd"><span class="nombre">wmic /output:C:\inventario.txt product get Name,Version,Vendor</span><p class="que">Exporta la lista de programas instalados a un archivo.</p></div>
+
+<div class="cmd"><span class="nombre">assoc  /  ftype</span><p class="que">assoc lista las asociaciones de extensiones de archivo (.txt, .pdf, etc.) con sus tipos. ftype muestra con que programa se abre cada tipo de archivo.</p></div>
+
+<div class="cmd"><span class="nombre">shutdown /s /t 60   /   shutdown /r /t 60</span><p class="que">/s programa el apagado del equipo en 60 segundos. /r programa el reinicio. /a cancela el apagado programado.</p></div>
+</section>
+
+<section class="pasos" id="orden"><h3>ORDEN SUGERIDO PARA UN INFORME (15 MINUTOS)</h3><ol>
+<li>systeminfo + wmic (inventario) -> identificar la maquina.</li>
+<li>wmic diskdrive + chkdsk /scan -> estado del disco.</li>
+<li>sfc /scannow (si hay errores) -> archivos del sistema.</li>
+<li>HWMonitor / GPU-Z -> temperaturas (GUI, no CMD).</li>
+<li>netstat -ano + tasklist -> procesos y conexiones.</li>
+<li>powercfg /batteryreport -> bateria (solo notebooks).</li>
+<li>eventvwr -> errores recientes.</li>
+<li>Guardar cada salida con  &gt; C:\informe.txt para adjuntar al reporte.</li>
+</ol></section>
+
+<footer>Material de referencia - Clase 5: Analisis de la PC con herramientas - Diagnostico y Mantenimiento - ITC. Comandos validos para Windows 10/11.</footer>
+</main>
+<script>
+const bt=document.getElementById('tema');
+bt.onclick=()=>{document.body.classList.toggle('claro');bt.textContent=document.body.classList.contains('claro')?'Oscuro':'Claro';};
+</script></body></html>

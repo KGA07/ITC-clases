@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Prototipo protoboard — Pulsadores con sonido (Clase 9 Robótica)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root{
+    --bg1:#223041; --bg2:#1a2530;
+    --vidrio:rgba(255,255,255,.07); --borde:rgba(255,255,255,.16);
+    --texto:#eaf2f8; --suave:#9fb3c8; --acento:#4f9cff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; color:var(--texto); min-height:100vh;
+       font-family:'Segoe UI',system-ui,Arial,sans-serif; line-height:1.6;
+       background:linear-gradient(140deg,var(--bg1),var(--bg2));}
+  .content{max-width:1250px; margin:0 auto; padding:22px 18px 50px;}
+  header{display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; align-items:baseline; margin-bottom:14px;}
+  h1{margin:0; font-size:1.5em} h1 span{color:var(--acento)}
+  .sub{color:var(--suave); margin:2px 0 0; font-size:.95em}
+  .chips .chip{background:var(--vidrio); border:1px solid var(--borde); border-radius:999px;
+               padding:4px 12px; font-size:.8em; color:var(--suave); margin-left:6px;}
+  .card{background:var(--vidrio); border:1px solid var(--borde); border-radius:14px;
+        padding:16px 18px; backdrop-filter:blur(6px); margin-bottom:16px;}
+  .escena{background:rgba(0,0,0,.18); border:1px solid var(--borde); border-radius:14px; padding:10px;}
+  .escena svg{width:100%; max-width:760px; height:auto; display:block; margin:0 auto;}
+  svg text{font-family:Consolas,'Courier New',monospace;}
+  svg .hole{fill:#cfd8e2; stroke:#aab7c4; stroke-width:.6;}
+  svg .board{fill:#f4f5f7; stroke:#b9c2ca; stroke-width:1.5;}
+  svg .zanja{fill:#dde3e9}
+  svg .rail-l{stroke:#4da3f5; stroke-width:4; fill:none}
+  svg .lbl-riel{fill:#eaf3fb; font-size:10px; font-weight:bold}
+  svg .lbl-f{fill:#33475a; font-size:8px; font-weight:bold}
+  svg .lbl-f2{fill:#c8d4de; font-size:7px; font-weight:bold}
+  svg .lbl-b{fill:#33475a; font-size:9px; font-weight:bold}
+  svg .lbl-pieza{fill:#2c3e50; font-size:9.5px; font-weight:bold}
+  svg .lbl-arduino{fill:#f2fbfd; font-size:11px; font-weight:bold}
+  svg .lbl-pin{fill:#062b34; font-size:8.5px; font-weight:bold}
+  svg .wire{stroke-width:3.2; fill:none; stroke-linecap:round; stroke-linejoin:round; opacity:.92}
+  svg .punta{stroke-width:1.6}
+  svg g.grupo-w{transition:opacity .15s, filter .15s; cursor:pointer;}
+  svg g.grupo-w:hover{filter:drop-shadow(0 0 6px #fff)}
+  svg.dimmed g.grupo-w{opacity:.12}
+  svg.dimmed g.grupo-w.on{opacity:1; filter:drop-shadow(0 0 7px #fff)}
+  svg g.btnv{cursor:pointer}
+  svg .btn-top{fill:#111; stroke:#000; stroke-width:1.4}
+  .led-body{transition:filter .1s}
+  .encendida{filter:drop-shadow(0 0 4px currentColor) drop-shadow(0 0 9px currentColor) drop-shadow(0 0 18px currentColor) brightness(2.2)}
+  .sonando{filter:drop-shadow(0 0 5px #f39c12) drop-shadow(0 0 12px #f39c12) brightness(1.6)}
+  #msj-sim{min-height:26px; color:var(--suave); font-size:.93em; margin-top:8px}
+  .cols{display:grid; grid-template-columns:1.15fr .85fr; gap:16px; align-items:start;}
+  @media (max-width:860px){ .cols{grid-template-columns:1fr} }
+  ol.cables{margin:6px 0 0; padding-left:20px}
+  ol.cables li{margin:5px 0; cursor:pointer; padding:4px 8px; border-radius:8px; border:1px solid transparent;}
+  ol.cables li:hover{background:rgba(255,255,255,.09); border-color:var(--borde);}
+  ol.cables li.on{background:rgba(79,156,255,.16); border-color:var(--acento);}
+  ol.cables .mono{font-family:Consolas,monospace; color:#ffd97a;}
+  .pasos{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:10px 0;}
+  button.btn{font-family:inherit; font-size:.92em; color:#fff; cursor:pointer;
+    background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.28);
+    border-radius:9px; padding:7px 14px;}
+  button.btn:hover{background:rgba(255,255,255,.26)}
+  button.btn.primario{background:var(--acento); border-color:var(--acento); font-weight:bold;}
+  #estado-modal{color:var(--suave); font-size:.9em;}
+  table{border-collapse:collapse; width:100%; margin:8px 0;}
+  th,td{border:1px solid rgba(255,255,255,.2); padding:6px 9px; text-align:left; font-size:.9em; color:var(--texto); background:rgba(0,0,0,.25);}
+  th{background:rgba(79,156,255,.18)}
+  .mono{font-family:Consolas,monospace; color:#ffd97a;}
+  .pie{color:var(--suave); text-align:center; font-size:.82em; margin-top:22px;}
+  .leyenda span{display:inline-block; margin:2px 10px 2px 0; font-size:.85em; color:var(--texto);}
+  .leyenda i{display:inline-block; width:26px; height:4px; border-radius:3px; vertical-align:middle; margin-right:5px;}
+  @media print{
+    body{background:#fff; color:#111}
+    .card,.escena{border-color:#bbb; background:#fff}
+    .pie{color:#555}
+  }
+</style>
+</head>
+<body>
+<div class="content">
+
+  <header>
+    <div>
+      <h1>Prototipo de protoboard — <span>Pulsadores con sonido</span></h1>
+      <p class="sub">Clase 9 de Robótica Arduino · ITC · réplica fiel del circuito
+      &laquo;Copy of Pulsadores&raquo; ya corregido, para mostrar y armar sin depender de Tinkercad.</p>
+    </div>
+    <div class="chips">
+      <span class="chip">netlist medido</span>
+      <span class="chip">simulación con clic</span>
+      <span class="chip">armado paso a paso</span>
+    </div>
+  </header>
+
+  <div class="escena">
+    <svg id="svg" viewBox="-84 -6 348 592" role="img" aria-label="Protoboard con el circuito corregido"></svg>
+  </div>
+  <p id="msj-sim">Apoyando el mouse sobre un renglón de la lista se ilumina ese cable en la placa.
+  Para simular: <b>mantener apretado</b> un botón del tablero (rojo → LED rojo; azul → LED azul + buzzer).</p>
+
+  <div class="cols">
+    <div class="card">
+      <h2 style="margin:0 0 4px; font-size:1.05em">Los 13 cables, en orden de armado</h2>
+      <div class="pasos">
+        <button class="btn primario" id="b-modo">Modo armado: apagado</button>
+        <button class="btn" id="b-prev">&#9664; Anterior</button>
+        <button class="btn" id="b-next">Siguiente &#9654;</button>
+        <span id="estado-modal">—</span>
+      </div>
+      <ol id="lista-cables" class="cables"></ol>
+    </div>
+
+    <div>
+      <div class="card" style="padding:14px 16px">
+        <h2 style="margin:0 0 6px; font-size:1em">Colores de los cables</h2>
+        <div class="leyenda">
+          <span><i style="background:#34495e"></i>negro — masa GND</span>
+          <span><i style="background:#e74c3c"></i>rojo — 5V</span>
+          <span><i style="background:#f1c40f"></i>amarillo — pin 2</span>
+          <span><i style="background:#2ecc71"></i>verde — pin 4</span>
+          <span><i style="background:#e67e22"></i>naranja — pin 7 (buzzer)</span>
+          <span><i style="background:#9b59b6"></i>violeta — LED rojo</span>
+          <span><i style="background:#16a085"></i>celeste — LED azul</span>
+          <span><i style="background:#d9a83c"></i>dorado — resistencias</span>
+        </div>
+      </div>
+      <div class="card" style="padding:14px 16px">
+        <h2 style="margin:0 0 6px; font-size:1em">Qué falló la semana pasada (y así quedó)</h2>
+        <ul style="margin:4px 0 0; padding-left:18px; color:var(--suave); font-size:.9em">
+          <li><b style="color:var(--texto)">Los botones:</b> en Tinkercad quedaban dos patas en
+          el aire. En el tablero real cada botón se apoya <b>cruzando la zanja</b>: rojo en las
+          filas 13 y 16, azul en las 27 y 30.</li>
+          <li><b style="color:var(--texto)">El LED azul:</b> cátodo (pata corta) arriba en la
+          fila 23 y ánodo abajo en la 24. Al revés no enciende.</li>
+          <li><b style="color:var(--texto)">Resistencia por LED:</b> el circuito del docente
+          lleva dos de 220&nbsp;Ω por LED (RA+RB y RC+RD). Si el kit trae una sola por LED, se
+          arma con esa y el brillo cambia apenas.</li>
+        </ul>
+      </div>
+      <div class="card" style="padding:14px 16px">
+        <h2 style="margin:0 0 6px; font-size:1em">Uso en clase</h2>
+        <p style="margin:0; color:var(--suave); font-size:.9em">Este HTML se abre con doble clic,
+        sin internet y sin cuenta: sirve para exhibir el circuito corregido y para que el alumno
+        arme siguiendo la <a href="res/1_Guia de armado en protoboard - Pulsadores con sonido.md"
+        style="color:var(--acento)">guía de armado</a> impresa. El circuito original de Tinkercad
+        queda en la cuenta del docente para la demostración en vivo.</p>
+      </div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>Cable</th><th>De</th><th>A</th><th>Qué es</th></tr>
+    <tr><td>1</td><td>GND digital</td><td class="mono">riel azul X30</td><td>masa del LED rojo</td></tr>
+    <tr><td>2</td><td>pin 2</td><td class="mono">B16</td><td>señal del botón rojo</td></tr>
+    <tr><td>3</td><td>pin 4</td><td class="mono">B30</td><td>señal del botón azul</td></tr>
+    <tr><td>4</td><td>pin 7</td><td class="mono">E1</td><td>señal del buzzer</td></tr>
+    <tr><td>5</td><td>GND izquierdo 1</td><td class="mono">D21</td><td>masa del LED azul (RC pata 1)</td></tr>
+    <tr><td>6</td><td>GND izquierdo 2</td><td class="mono">H1</td><td>masa del buzzer</td></tr>
+    <tr><td>7</td><td>5V</td><td class="mono">f16</td><td>alimentación del botón rojo</td></tr>
+    <tr><td>8</td><td>5V</td><td class="mono">f30</td><td>alimentación del botón azul</td></tr>
+    <tr><td>9</td><td class="mono">E5</td><td class="mono">F9</td><td>ánodo LED rojo → RB</td></tr>
+    <tr><td>10</td><td class="mono">D9</td><td class="mono">B13</td><td>RB → botón rojo</td></tr>
+    <tr><td>11</td><td class="mono">E23</td><td class="mono">F21</td><td>cátodo LED azul → RC</td></tr>
+    <tr><td>12</td><td class="mono">E24</td><td class="mono">F26</td><td>ánodo LED azul → RD</td></tr>
+    <tr><td>13</td><td class="mono">D26</td><td class="mono">B27</td><td>RD → botón azul</td></tr>
+  </table>
+
+  <p class="pie">ITC — Robótica Arduino · Clase 9 · réplica de la protoboard corregida ·
+  los agujeros coinciden con la guía impresa de armado</p>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ============================================================
+   GEOMETRIA (retrato, como se mide en la guía):
+   filas = los números 1..30, de arriba hacia abajo.
+   bandas = letras a..j atraviesan la placa: a-e | zanja | f-j.
+   Vista: Arduino a la izquierda; riel azul GND entre el Arduino
+   y las bandas a..e; zanja central vertical antes de f..j.
+   ============================================================ */
+var YB=70, PF=14;                  // fila 1 en y=70
+var BANDAS=[84,96,108,120,132,152,164,176,188,200]; // a..e | zanja | f..j
+var ZJ1=134, ZJ2=150;              // zona de zanja entre e y f
+var RAIL=62;                       // riel azul GND
+function yF(f){ return YB+(f-1)*PF; }
+
+/* puntos del netlist: [x, y] de cada agujero */
+var E4 =[132,yF(4)],  E5 =[132,yF(5)];        // LED rojo vertical en banda e
+var E23=[132,yF(23)], E24=[132,yF(24)];       // LED azul vertical en banda e
+var D9 =[120,yF(9)],  F9 =[152,yF(9)];        // RB cruza la zanja en fila 9
+var D21=[120,yF(21)], F21=[152,yF(21)];
+var D26=[120,yF(26)], F26=[152,yF(26)];
+var B4 =[96,yF(4)];
+var B13=[96,yF(13)],  B16=[96,yF(16)];
+var B27=[96,yF(27)],  B30=[96,yF(30)];
+var F16=[152,yF(16)], F30=[152,yF(30)];
+var E1 =[132,yF(1)],  H1 =[176,yF(1)];
+var X4 =[RAIL,yF(4)], X30=[RAIL,yF(30)];
+/* pins del Arduino */
+var PD2=[-2,yF(16)-44], PD4=[-2,yF(16)-24], PD7=[-2,yF(1)+32], PGD=[-2,yF(30)];
+var PG1=[-32,yF(31)+8], PG2=[-16,yF(31)+8], PV=[-48,yF(31)+8];
+
+/* los 13 cables: cada ruta es la lista de puntos del polígono */
+var CABLES=[
+ {n:1,  c:'#34495e', de:'GND digital',     a:'riel azul X30',
+  p:[[PGD[0],PGD[1]],[62,PGD[1]]]},
+ {n:2,  c:'#f1c40f', de:'pin 2',           a:'B16 (botón rojo)',
+  p:[[PD2[0],PD2[1]],[77,PD2[1]],[77,B16[1]],[B16[0],B16[1]]]},
+ {n:3,  c:'#2ecc71', de:'pin 4',           a:'B30 (botón azul)',
+  p:[[PD4[0],PD4[1]],[81,PD4[1]],[81,B30[1]],[B30[0],B30[1]]]},
+ {n:4,  c:'#e67e22', de:'pin 7',           a:'E1 (buzzer +)',
+  p:[[PD7[0],PD7[1]],[74,PD7[1]],[74,44],[E1[0],44],[E1[0],E1[1]]]},
+ {n:5,  c:'#34495e', de:'GND izquierdo 1', a:'D21 (RC pata 1)',
+  p:[[PG1[0],PG1[1]],[PG1[0],yF(33)],[128,yF(33)],[128,yF(21)],[D21[0],D21[1]]]},
+ {n:6,  c:'#34495e', de:'GND izquierdo 2', a:'H1 (buzzer −)',
+  p:[[PG2[0],PG2[1]],[PG2[0],yF(35)],[244,yF(35)],[244,H1[1]],[H1[0],H1[1]]]},
+ {n:7,  c:'#e74c3c', de:'5V (cable 1)',    a:'f16 (botón rojo)',
+  p:[[PV[0],PV[1]],[PV[0],PV[1]+24],[138,PV[1]+24],[138,F16[1]],[F16[0],F16[1]]]},
+ {n:8,  c:'#e74c3c', de:'5V (cable 2)',    a:'f30 (botón azul)',
+  p:[[PV[0],PV[1]+4],[144,PV[1]+28],[F30[0],[F30[1]+28][0]],[F30[0],F30[1]]]},
+ {n:9,  c:'#9b59b6', de:'E5 (LED rojo +)', a:'F9 (RB pata 2)',
+  p:[[E5[0],E5[1]],[142,E5[1]],[142,yF(9)],[F9[0],F9[1]]]},
+ {n:10, c:'#9b59b6', de:'D9 (RB pata 1)',  a:'B13 (botón rojo)',
+  p:[[D9[0],D9[1]],[D9[0],yF(11)+7],[90,yF(11)+7],[90,B13[1]],[B13[0],B13[1]]]},
+ {n:11, c:'#16a085', de:'E23 (LED azul −)',a:'F21 (RC pata 2)',
+  p:[[E23[0],E23[1]],[128,E23[1]],[128,F21[1]],[F21[0],F21[1]]]},
+ {n:12, c:'#16a085', de:'E24 (LED azul +)',a:'F26 (RD pata 2)',
+  p:[[E24[0],E24[1]],[142,E24[1]],[142,yF(26)],[F26[0],F26[1]]]},
+ {n:13, c:'#16a085', de:'D26 (RD pata 1)', a:'B27 (botón azul)',
+  p:[[D26[0],D26[1]],[D26[0],yF(26)+8],[90,yF(26)+8],[90,B27[1]],[B27[0],B27[1]]]}
+];
+/* detalle cable 8: va por debajo de la placa y sube por la banda f */
+CABLES[7].p=[[PV[0],PV[1]+4],[F30[0],yF(35)+6],[F30[0],F30[1]]];
+
+/* ================= dibujo ================= */
+var NS='http://www.w3.org/2000/svg';
+var svg=document.getElementById('svg');
+function el(tag,attrs,parent,txt){
+  var e=document.createElementNS(NS,tag);
+  for(var k in attrs) e.setAttribute(k,attrs[k]);
+  (parent||svg).appendChild(e);
+  if(txt!==undefined) e.textContent=txt;
+  return e;
+}
+
+/* placa */
+el('rect',{x:72,y:56,width:140,height:464,rx:10,'class':'board'});
+/* zanja central vertical (entre e y f) */
+el('rect',{x:ZJ1,y:62,width:ZJ2-ZJ1,height:452,rx:4,'class':'zanja'});
+/* riel azul GND */
+el('line',{x1:RAIL,y1:yF(1)-8,x2:RAIL,y2:yF(30)+8,'class':'rail-l'});
+el('text',{x:RAIL,y:46,'class':'lbl-riel','text-anchor':'middle'}).textContent='GND';
+el('text',{x:RAIL,y:512,'class':'lbl-riel','font-size':'8','text-anchor':'middle'}).textContent='riel azul';
+
+/* letras de bandas arriba */
+for(var c=0;c<10;c++){
+  var L='abcdefghij'.charAt(c);
+  el('text',{x:BANDAS[c]-3,y:50,'class':'lbl-b'}).textContent=L;
+}
+/* números de fila (a la izquierda dentro de la placa, y a la derecha por fuera) */
+var f,r;
+for(f=1;f<=30;f++){
+  el('text',{x:74,y:yF(f)+2.5,'class':'lbl-f'}).textContent=String(f);
+  el('text',{x:214,y:yF(f)+2.5,'class':'lbl-f2'}).textContent=String(f);
+  for(r=0;r<10;r++){
+    el('circle',{cx:BANDAS[r],cy:yF(f),r:2.45,'class':'hole'});
+  }
+}
+
+/* ---------- piezas ---------- */
+function ledVertical(h1,h2,color,nombre){
+  var g=el('g',{},svg);
+  el('line',{x1:h1[0],y1:h1[1],x2:h2[0],y2:h2[1],stroke:color,'stroke-width':5,'stroke-linecap':'round'},g);
+  el('circle',{cx:h1[0],cy:(h1[1]+h2[1])/2,r:5.2,fill:color,stroke:'#5d4037','stroke-width':1.2,'class':'led-body',style:'color:'+color},g);
+  el('text',{x:h1[0]+10,y:(h1[1]+h2[1])/2+3,'class':'lbl-pieza'},g).textContent=nombre;
+}
+function resHorizontal(xL,xR,y,nombre){
+  var g=el('g',{},svg);
+  el('line',{x1:xL,y1:y,x2:xR,y2:y,stroke:'#d9a83c','stroke-width':2.2},g);
+  el('rect',{x:(xL+xR)/2-9,y:y-4,width:18,height:8,rx:3,fill:'#d9a83c',stroke:'#5d4037','stroke-width':1},g);
+  el('text',{x:(xL+xR)/2+13,y:y-7,'class':'lbl-pieza'},g).textContent=nombre;
+}
+
+ledVertical(E4,E5,'#e74c3c','LED rojo');     // cátodo arriba (fila 4)
+ledVertical(E23,E24,'#3498db','LED azul');   // cátodo arriba (fila 23)
+resHorizontal(D9[0],F9[0],yF(9),'RB 220');
+resHorizontal(D21[0],F21[0],yF(21),'RC 220');
+resHorizontal(D26[0],F26[0],yF(26),'RD 220');
+/* RA: del riel X4 a B4 */
+var ra=el('g',{},svg);
+el('line',{x1:X4[0],y1:X4[1],x2:B4[0],y2:B4[1],stroke:'#d9a83c','stroke-width':2.2},ra);
+el('rect',{x:(X4[0]+B4[0])/2-6,y:X4[1]-4,width:14,height:8,rx:3,fill:'#d9a83c',stroke:'#5d4037','stroke-width':1},ra);
+el('text',{x:76,y:X4[1]-9,'class':'lbl-pieza'},ra).textContent='RA 220';
+
+/* buzzer entre E1 (+) y H1 (−) en la fila 1 */
+var bz=el('g',{},svg);
+var bzC=[(E1[0]+H1[0])/2, E1[1]];
+el('ellipse',{cx:bzC[0],cy:bzC[1],rx:19,ry:8.5,fill:'#1c1c1c',stroke:'#000','stroke-width':1.2,'class':'led-body'},bz);
+el('circle',{cx:bzC[0],cy:bzC[1],r:3,fill:'#3a3a3a'},bz);
+el('text',{x:bzC[0]+24,y:bzC[1]+3,'class':'lbl-pieza'},bz).textContent='buzzer';
+
+/* botones (cruzan la zanja: repartidos entre bandas B y F) */
+function botton(yA,yB,nombre,id){
+  var g=el('g',{'class':'btnv'},svg);
+  g.dataset.press=id;
+  var xL=BANDAS[1]-7, xR=BANDAS[5]+8;
+  el('rect',{x:xL,y:(yA+yB)/2-12,width:xR-xL,height:24,rx:7,'class':'btn-top'},g);
+  el('circle',{cx:xL+2,cy:yA,r:3,fill:'#333'},g);
+  el('circle',{cx:xL+2,cy:yB,r:3,fill:'#333'},g);
+  el('circle',{cx:xR-2,cy:yA,r:3,fill:'#333'},g);
+  el('circle',{cx:xR-2,cy:yB,r:3,fill:'#333'},g);
+  el('text',{x:(xL+xR)/2,y:(yA+yB)/2+4,fill:'#ffffff','font-size':'9','text-anchor':'middle'},g).textContent=nombre;
+  return g;
+}
+var btnR=botton(yF(13),yF(16),'BOTÓN ROJO','rojo');
+var btnA=botton(yF(27),yF(30),'BOTÓN AZUL','azul');
+btnR.setAttribute('id','btn-rojo');
+btnA.setAttribute('id','btn-azul');
+
+/* Arduino UNO a la izquierda, sin tapar el riel ni la placa */
+var ard=el('g',{},svg);
+el('rect',{x:-76,y:50,width:74,height:470,rx:8,fill:'#1a9eaf',stroke:'#0e7c8a','stroke-width':2},ard);
+el('rect',{x:-40,y:62,width:18,height:22,rx:3,fill:'#3a3a3a'},ard);
+el('text',{x:-39,y:130,'class':'lbl-arduino'},ard).textContent='ARDUINO';
+el('text',{x:-39,y:142,'text-anchor':'start',fill:'#d7f4fa','font-size':'9'},ard).textContent='UNO';
+/* pins del lado derecho: D2, D4, D7, GND digital */
+[PD2,PD4,PD7,PGD].forEach(function(p){
+  el('circle',{cx:p[0],cy:p[1],r:3.4,fill:'#22313f'},ard);
+});
+el('text',{x:-8,y:yF(16)-43,'class':'lbl-pin','text-anchor':'end'},ard).textContent='D2';
+el('text',{x:-8,y:yF(16)-23,'class':'lbl-pin','text-anchor':'end'},ard).textContent='D4';
+el('text',{x:-8,y:yF(1)+33,'class':'lbl-pin','text-anchor':'end'},ard).textContent='D7';
+el('text',{x:-8,y:yF(30)+3,'class':'lbl-pin','text-anchor':'end'},ard).textContent='GND';
+/* pins del borde inferior: 5V, GND1, GND2 (los dos GND de la izquierda) */
+[PG1,PG2,PV].forEach(function(p){
+  el('circle',{cx:p[0],cy:p[1],r:3.4,fill:'#22313f'},ard);
+});
+el('text',{x:-44,y:yF(31)+24,'class':'lbl-pin'},ard).textContent='5V';
+el('text',{x:-40,y:yF(31)+8,'class':'lbl-pin'},ard).textContent='GND1';
+el('text',{x:-12,y:yF(31)+8,'class':'lbl-pin'},ard).textContent='GND2';
+
+/* cables */
+var mapaW={};
+CABLES.forEach(function(w){
+  var g=el('g',{'class':'grupo-w'},svg);
+  var pts=w.p.map(function(pt){ return pt[0]+','+pt[1]; }).join(' ');
+  el('polyline',{points:pts,stroke:w.c,'class':'wire'},g);
+  var p0=w.p[0], pn=w.p[w.p.length-1];
+  el('circle',{cx:p0[0],cy:p0[1],r:3.1,fill:'#ffffff',stroke:w.c,'class':'punta'},g);
+  el('circle',{cx:pn[0],cy:pn[1],r:3.1,fill:'#ffffff',stroke:w.c,'class':'punta'},g);
+  mapaW[w.n]={g:g,w:w};
+});
+
+/* ================= lista + modo armado ================= */
+var estado={modo:false,paso:0};
+var lista=document.getElementById('lista-cables');
+CABLES.forEach(function(w){
+  var li=document.createElement('li');
+  li.innerHTML='<b>'+w.n+'.</b> <span class="mono">'+w.de+' &#8594; '+w.a+'</span>';
+  li.addEventListener('mouseenter',function(){ marcar(w.n); });
+  li.addEventListener('mouseleave',function(){ if(!estado.modo) marcar(0); });
+  li.addEventListener('click',function(){ if(estado.modo) paso(w.n); });
+  lista.appendChild(li);
+});
+var renglones=lista.querySelectorAll('li');
+function marcar(num){
+  if(!num){
+    svg.classList.remove('dimmed');
+    renglones.forEach(function(li){ li.classList.remove('on'); });
+    for(var k in mapaW) mapaW[k].g.style.opacity='';
+    document.getElementById('estado-modal').textContent = estado.modo ? 'avanzá con los botones del modo armado' : '—';
+    return;
+  }
+  svg.classList.add('dimmed');
+  renglones.forEach(function(li,i){ li.classList.toggle('on', CABLES[i].n===num); });
+  for(var k in mapaW) mapaW[k].g.style.opacity=(k==num)?'1':'.1';
+  document.getElementById('estado-modal').textContent='cable '+num+' — '+CABLES[num-1].de+' → '+CABLES[num-1].a;
+}
+function paso(i){
+  if(i<1) i=0;
+  if(i>CABLES.length) i=CABLES.length;
+  estado.paso=i;
+  marcar(i);
+}
+document.getElementById('b-modo').addEventListener('click',function(){
+  estado.modo=!estado.modo;
+  this.textContent='Modo armado: '+(estado.modo?'activado':'apagado');
+  if(estado.modo) paso(1); else paso(0);
+});
+document.getElementById('b-next').addEventListener('click',function(){ paso(estado.paso+1||1); });
+document.getElementById('b-prev').addEventListener('click',function(){ paso(estado.paso-1); });
+
+/* ================= simulación ================= */
+var sim={rojo:false, azul:false};
+var cuerpos=document.querySelectorAll('.led-body');
+var vLedRojo=cuerpos[0], vLedAzul=cuerpos[1], vBuzzer=cuerpos[2];
+
+function beep(on){
+  try{
+    if(on){
+      var ctx=window.__itcAudio||(window.__itcAudio=new (window.AudioContext||window.webkitAudioContext)());
+      var o=ctx.createOscillator(), g=ctx.createGain();
+      o.type='square'; o.frequency.value=2200; g.gain.value=.05;
+      o.connect(g); g.connect(ctx.destination); o.start();
+      window.__itcBuzz=o;
+    }else if(window.__itcBuzz){
+      try{ window.__itcBuzz.stop(); }catch(e){}
+      window.__itcBuzz=null;
+    }
+  }catch(e){}
+}
+function refresca(){
+  vLedRojo.classList.toggle('encendida',sim.rojo);
+  vLedAzul.classList.toggle('encendida',sim.azul);
+  vBuzzer.classList.toggle('sonando',sim.azul);
+  beep(sim.azul);
+  var msj='Sin botones presionados: nada encendido.';
+  if(sim.rojo) msj='<b style="color:#e74c3c">Botón rojo presionado &#8594; LED rojo encendido.</b>';
+  if(sim.azul) msj='<b style="color:#3498db">Botón azul presionado &#8594; LED azul encendido y buzzer sonando.</b>';
+  if(sim.rojo&&sim.azul) msj='<b>Los dos botones presionados:</b> los dos LED encendidos y el buzzer sonando.';
+  document.getElementById('msj-sim').innerHTML=msj;
+}
+[['btn-rojo','rojo'],['btn-azul','azul']].forEach(function(par){
+  var g=document.getElementById(par[0]);
+  g.addEventListener('pointerdown',function(ev){ ev.preventDefault(); sim[par[1]]=true; refresca(); });
+});
+window.addEventListener('pointerup',function(){
+  if(sim.rojo||sim.azul){ sim.rojo=false; sim.azul=false; refresca(); }
+});
+
+/* prueba automática: rojo 1,4 s → azul+buzzer 1,4 s */
+var bAuto=document.createElement('button');
+bAuto.className='btn'; bAuto.textContent='Prueba automática';
+bAuto.addEventListener('click',function(){
+  sim.rojo=true; refresca();
+  setTimeout(function(){
+    sim.rojo=false; sim.azul=true; refresca();
+    setTimeout(function(){ sim.azul=false; refresca(); },1400);
+  },1400);
+});
+document.querySelector('.pasos').appendChild(bAuto);
+
+refresca();
+})();
+</script>
+</body>
+</html>

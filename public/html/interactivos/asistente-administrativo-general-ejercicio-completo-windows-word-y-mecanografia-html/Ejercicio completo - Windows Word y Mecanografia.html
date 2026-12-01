@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<title>Curso Asistente Administrativo con IA — Ejercicio completo: Windows, Word y Mecanografía</title>
+<style>
+  :root{
+    --azul:#1a5276; --azul2:#2e86c1; --crema:#fef9e7; --verde:#1e8449;
+    --gris:#5d6d7e; --borde:#d5dbdb; --rojo:#c0392b;
+  }
+  *{box-sizing:border-box}
+  body{
+    font-family:'Segoe UI',Arial,sans-serif; color:#212f3d; background:#eef2f5;
+    margin:0; padding:24px; line-height:1.6;
+  }
+  .hoja{max-width:900px; margin:0 auto; background:#fff; border:1px solid var(--borde);
+        border-radius:10px; padding:36px 44px;}
+  h1{color:var(--azul); font-size:1.6em; margin:.2em 0 .1em;}
+  .bajo{color:var(--gris); margin-top:0;}
+  h2{color:var(--azul); border-bottom:3px solid var(--azul2); padding-bottom:4px; margin-top:1.8em;}
+  h3{color:var(--azul2); margin-bottom:.3em;}
+  .desafio{background:var(--crema); border:1px solid #f0d78c; border-radius:8px;
+           padding:12px 16px; margin:14px 0; break-inside:avoid;}
+  .num{display:inline-block; background:var(--azul2); color:#fff; border-radius:50%;
+       width:1.6em; height:1.6em; text-align:center; line-height:1.6em;
+       font-weight:bold; margin-right:8px;}
+  .esperado{background:#eafaf1; border-left:5px solid var(--verde); padding:8px 12px;
+            border-radius:0 6px 6px 0; margin:10px 0 4px;}
+  .esperado::before{content:"RESULTADO ESPERADO: "; font-weight:bold; color:var(--verde);}
+  .tecla{display:inline-block; border:1.5px solid #444; border-bottom-width:4px;
+         border-radius:5px; padding:1px 7px; font-family:Consolas,monospace;
+         background:#fbfcfc; font-weight:bold; margin:0 1px; white-space:nowrap;}
+  .combi{display:inline-block; font-weight:bold; color:var(--azul); margin:0 2px;
+         font-family:Consolas,monospace;}
+  table{border-collapse:collapse; width:100%; margin:10px 0;}
+  th,td{border:1px solid var(--borde); padding:6px 10px; text-align:left; vertical-align:top;}
+  th{background:#eaf2f8; color:var(--azul);}
+  .carta{background:#fff; border:1px solid var(--borde); border-radius:6px;
+         padding:12px 16px; font-size:.95em;}
+  .docente{background:#f2f3f4; border:1px dashed var(--gris); border-radius:8px;
+           padding:14px 18px; margin-top:2.4em; font-size:.95em;}
+  .check li{margin:4px 0;}
+  .pie{color:var(--gris); font-size:.85em; text-align:center; margin-top:2.4em;
+       border-top:1px solid var(--borde); padding-top:10px;}
+  .deldedos{font-family:Consolas,monospace; letter-spacing:2px; font-size:1.05em; white-space:nowrap;}
+  .meta{background:#fdedec; border-left:5px solid var(--rojo); padding:8px 12px;
+        border-radius:0 6px 6px 0; margin:10px 0;}
+  /* ---- mecanografía ---- */
+  .mecano{background:#f8f9f9; border:2px solid var(--azul2); border-radius:10px;
+          padding:16px 20px; margin:16px 0;}
+  #nivel{font-size:1em; padding:6px 10px; border-radius:6px; border:1px solid var(--azul2); margin-right:10px;}
+  #objetivo{font-family:Consolas,monospace; font-size:1.25em; background:#fff;
+            border:1px solid var(--borde); border-radius:6px; padding:12px 14px;
+            line-height:1.9; letter-spacing:.5px; min-height:64px; margin:12px 0;
+            word-break:break-word;}
+  #objetivo .ok{color:#1e8449;}
+  #objetivo .mal{color:#fff; background:var(--rojo); border-radius:3px;}
+  #objetivo .cursor{border-bottom:3px solid var(--azul2);}
+  #entrada{width:100%; min-height:90px; font-family:Consolas,monospace; font-size:1.15em;
+           padding:10px; border:2px solid var(--azul2); border-radius:6px; resize:vertical;}
+  .paneles{display:flex; gap:14px; flex-wrap:wrap; margin-top:10px;}
+  .panel{flex:1 1 120px; background:#fff; border:1px solid var(--borde); border-radius:8px;
+         padding:10px 12px; text-align:center;}
+  .panel .valor{font-size:1.5em; font-weight:bold; color:var(--azul);}
+  .panel .nombre{font-size:.85em; color:var(--gris);}
+  @media print{
+    body{background:#fff; padding:0;}
+    .hoja{border:none; max-width:none; padding:0;}
+    .desafio,.mecano{break-inside:avoid;}
+    .docente{page-break-before:always;}
+    #zona-mecano{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="hoja">
+
+  <h1>Ejercicio completo — Windows, Word y Mecanografía</h1>
+  <p class="bajo">Curso <b>Asistente Administrativo con IA</b> · ITC.
+  Se hace completo de punta a punta: termina con una carpeta propia, una carta
+  en Word formateada con atajos y una medición de mecanografía hecha dentro de
+  esta misma página.</p>
+
+  <h2>Cómo leer los atajos de esta hoja</h2>
+  <p><span class="combi">Ctrl + G</span> significa: apoyar <span class="tecla">Ctrl</span>,
+  mantenerla apretada, tocar la letra <span class="tecla">G</span> y recién entonces
+  soltar las dos. La letra es la versión en <b>español</b> de Windows y Word; cuando
+  en alguna máquina el programa está en inglés, la equivalencia aparece aclarada.</p>
+
+  <!-- ================= WINDOWS ================= -->
+  <h2>MÓDULO 1 — Windows: moverse sin miedo</h2>
+  <p>Toda la entrega del ejercicio es <b>una sola carpeta</b>: lo que se hace
+  acá queda adentro de ella.</p>
+
+  <div class="desafio"><span class="num">1</span> <b>Tu carpeta de entrega.</b>
+  Tocá <span class="combi">Win + E</span>: se abre el Explorador de archivos.
+  Entrá en <b>Documentos</b>, tocá el botón derecho sobre el lugar en blanco,
+  <b>Nuevo → Carpeta</b>, y renombrala con <span class="tecla">F2</span>:
+  <b>Apellido Nombre - Asistente con IA</b>.
+  <div class="esperado">Existe <i>Documentos\Apellido Nombre - Asistente con IA</i>.</div></div>
+
+  <div class="desafio"><span class="num">2</span> <b>Abrir programas con el teclado.</b>
+  Tocá la tecla <span class="tecla">Win</span> sola, escribí directamente
+  <b>word</b> y <span class="tecla">Enter</span>. Repetí con
+  <b>wordpad</b> y con <b>notepad</b> (bloc de notas). Quedan tres ventanas
+  abiertas.
+  <div class="esperado">Word, WordPad y el Bloc de notas abiertos, sin tocar el mouse.</div></div>
+
+  <div class="desafio"><span class="num">3</span> <b>Volar entre ventanas.</b>
+  Con <span class="combi">Alt + Tab</span> cambiás de ventana: apoyá
+  <span class="tecla">Alt</span>, tocá <span class="tecla">Tab</span> (se ve la
+  lista de ventanas) y soltá todo. Alterná tres veces entre Word y el Bloc.
+  <div class="esperado">Pasaste de una ventana a otra tres veces sin el mouse.</div></div>
+
+  <div class="desafio"><span class="num">4</span> <b>Pantalla media y media.</b>
+  Pone Word adelante y tocá <span class="combi">Win + flecha izquierda</span>:
+  se acopla a la mitad izquierda. Pasá al Bloc con Alt+Tab y allá
+  <span class="combi">Win + flecha derecha</span>.
+  <div class="esperado">Dos ventanas, una a cada mitad de la pantalla.</div></div>
+
+  <div class="desafio"><span class="num">5</span> <b>Una nota con tus datos.</b>
+  En el Bloc escribí tu nombre completo y tu teléfono. Guardá con
+  <span class="combi">Ctrl + G</span> (cuando el archivo todavía no tiene
+  nombre, la primera vez pide <b>Guardar como</b>): <b>mis-datos.txt</b>,
+  adentro de tu carpeta del desafío 1.
+  <div class="esperado"><i>mis-datos.txt</i> guardado dentro de tu carpeta.</div></div>
+
+  <div class="desafio"><span class="num">6</span> <b>Copiar, pegar y renombrar.</b>
+  En el Explorador, seleccioná <b>mis-datos.txt</b> y tocá
+  <span class="combi">Ctrl + C</span> (copiar). Sin moverte,
+  <span class="combi">Ctrl + V</span> (pegar): aparece la copia. Renombrala con
+  <span class="tecla">F2</span>: <b>mis-datos-backup.txt</b>. Copiar/pegar es la
+  operación diaria del asistente.
+  <div class="esperado">Tu carpeta tiene los dos archivos.</div></div>
+
+  <div class="desafio"><span class="num">7</span> <b>Borrar y arrepentirse.</b>
+  Seleccioná <b>mis-datos-backup.txt</b> y tocá <span class="tecla">Supr</span>:
+  se va a la Papelera. Tocá <span class="combi">Ctrl + Z</span>: vuelve.
+  Deshacer (Ctrl+Z) funciona en todo Windows, no solo en Word.
+  <div class="esperado">El borrado se deshizo y el archivo está otra vez en la carpeta.</div></div>
+
+  <div class="desafio"><span class="num">8</span> <b>Escritorio en un toque.</b>
+  <span class="combi">Win + D</span> manda todas las ventanas a un costado y
+  enseña el escritorio; otra vez más, todo vuelve exactamente igual.
+  <div class="esperado">Dos entradas: escritorio visible y ventanas como estaban.</div></div>
+
+  <div class="desafio"><span class="num">9</span> <b>Cerrar ordenado.</b>
+  Cerrá cada ventana con <span class="combi">Alt + F4</span>. Se cierra la
+  ventana que está adelante; chequeá siempre qué tenés adelante antes de
+  cerrar. Cerrá el Bloc y el WordPad de a uno.
+  <div class="esperado">Ventanas cerradas sin usar la X y sin cerrar lo que no era.</div></div>
+
+  <div class="desafio"><span class="num">10</span> <b>El hábito de oficina.</b>
+  <span class="combi">Win + L</span> bloquea la computadora. Es lo que hace un
+  asistente real cada vez que se para de su escritorio. Volvé a entrar con tu
+  clave y seguí donde mismo estabas.
+  <div class="esperado">La máquina se bloqueó y volvió a abrir con tu clave.</div></div>
+
+  <!-- ================= WORD ================= -->
+  <h2>MÓDULO 2 — Word: los atajos con los que trabaja un asistente</h2>
+
+  <table>
+    <tr><th>Acción</th><th>Word en español</th><th>Si tu Word está en inglés</th></tr>
+    <tr><td>Nuevo documento</td><td><span class="combi">Ctrl + U</span></td><td>Ctrl + N</td></tr>
+    <tr><td>Abrir documento</td><td><span class="combi">Ctrl + A</span></td><td>Ctrl + O</td></tr>
+    <tr><td>Guardar</td><td><span class="combi">Ctrl + G</span></td><td>Ctrl + S</td></tr>
+    <tr><td>Imprimir</td><td><span class="combi">Ctrl + P</span></td><td>Ctrl + P</td></tr>
+    <tr><td>Copiar</td><td><span class="combi">Ctrl + C</span></td><td>igual</td></tr>
+    <tr><td>Cortar</td><td><span class="combi">Ctrl + X</span></td><td>igual</td></tr>
+    <tr><td>Pegar</td><td><span class="combi">Ctrl + V</span></td><td>igual</td></tr>
+    <tr><td>Deshacer</td><td><span class="combi">Ctrl + Z</span></td><td>igual</td></tr>
+    <tr><td>Rehacer</td><td><span class="combi">Ctrl + Y</span></td><td>igual</td></tr>
+    <tr><td>Seleccionar todo</td><td><span class="combi">Ctrl + E</span></td><td>Ctrl + A</td></tr>
+    <tr><td><b>Negrita</b></td><td><span class="combi">Ctrl + N</span></td><td>Ctrl + B</td></tr>
+    <tr><td><i>Cursiva</i></td><td><span class="combi">Ctrl + I</span> (en varias versiones es <span class="combi">Ctrl + K</span>)</td><td>Ctrl + I</td></tr>
+    <tr><td><u>Subrayado</u></td><td><span class="combi">Ctrl + S</span></td><td>Ctrl + U</td></tr>
+    <tr><td>Justificar el renglón</td><td><span class="combi">Ctrl + J</span></td><td>igual</td></tr>
+    <tr><td>Principio / fin del renglón</td><td><span class="tecla">Inicio</span> / <span class="tecla">Fin</span></td><td>Home / End</td></tr>
+    <tr><td>Principio / fin del documento</td><td><span class="combi">Ctrl + Inicio</span> / <span class="combi">Ctrl + Fin</span></td><td>Ctrl + Home / End</td></tr>
+  </table>
+
+  <p class="meta">En las netbooks chicas las teclas
+  <span class="tecla">Inicio</span> y <span class="tecla">Fin</span> a veces
+  quedan detrás de la tecla <span class="tecla">Fn</span> (fn + flecha):
+  probalas una vez antes de empezar.</p>
+
+  <div class="desafio"><span class="num">11</span> <b>La carta del asistente (todo con atajos).</b>
+  Nuevo documento con <span class="combi">Ctrl + U</span>. Escribí esta carta
+  (el nombre y tu empresa son tuyos):
+  <div class="carta">
+    ESTIMADO CLIENTE: LE INFORMAMOS QUE SU FACTURA NUMERO 2485 VENCE LA SEGUNDA
+    SEMANA DEL MES.<br><br>
+    Le pedimos que se comunique con nuestro sector administrativo para coordinar
+    la verificación de su cuenta con nuestro asistente con IA. El equipo queda
+    a su disposición para lo que necesite.<br><br>
+    Atentamente,<br>
+    [Tu nombre]<br>
+    [Tu empresa]
+  </div>
+  <p><b>Formato pedido, así es:</b></p>
+  <ul>
+    <li>El renglón de arriba <b>todo en negrita</b>: seleccionalo con
+    <span class="combi">Mayús + Inicio/Fin</span> y aplicá
+    <span class="combi">Ctrl + N</span> sobre lo seleccionado.</li>
+    <li>El párrafo del medio en <i>cursiva</i>: seleccionado y
+    <span class="combi">Ctrl + I</span> (si tu versión no aplica, tocá
+    <span class="combi">Ctrl + K</span>).</li>
+    <li>La firma con tu nombre <u>subrayado</u>: <span class="combi">Ctrl + S</span>.</li>
+    <li>La carta entera <b>justificada</b>: seleccioná todo con
+    <span class="combi">Ctrl + E</span> y aplicá <span class="combi">Ctrl + J</span>.</li>
+    <li>Si te equivocás de formato: <span class="combi">Ctrl + Z</span> deshace
+    el último paso, <span class="combi">Ctrl + Y</span> vuelve a hacerlo.</li>
+  </ul>
+  <div class="esperado">La carta con el primer renglón en negrita, el párrafo del
+  medio en cursiva, el nombre subrayado y todo justificado. Ninguna selección se
+  hizo arrastrando: todas con Mayús + Inicio/Fin o Ctrl+E.</div></div>
+
+  <div class="desafio"><span class="num">12</span> <b>Navegar el documento rápido.</b>
+  Con <span class="combi">Ctrl + Inicio</span> saltás al principio del documento;
+  con <span class="combi">Ctrl + Fin</span> saltás al final; con
+  <span class="tecla">Inicio</span> y <span class="tecla">Fin</span> vas al
+  principio o el final del renglón donde estás. Para buscar una palabra,
+  usá el botón <b>Buscar</b> de la pestaña Inicio (en la mayoría de las
+  versiones en español también funciona <span class="combi">Ctrl + F</span>).
+  Buscá la palabra <b>factura</b> en tu carta.
+  <div class="esperado">Saltaste al principio y al final del documento, y la
+  palabra factura quedó resaltada por el Buscar.</div></div>
+
+  <div class="desafio"><span class="num">13</span> <b>Guardar como corresponde.</b>
+  Primera vez: <span class="combi">Ctrl + G</span> guarda con nombre; llamalo
+  <b>carta-cliente</b> adentro de tu carpeta. Después, para que quede siempre
+  actualizado, otro <span class="combi">Ctrl + G</span> es suficiente. Para la
+  entrega: <b>Archivo → Guardar como</b> → PDF: la versión PDF no se edita; es
+  la que se comparte con el cliente.
+  <div class="esperado">Tu carpeta de entrega tiene <i>carta-cliente.docx</i> y
+  <i>carta-cliente.pdf</i>.</div></div>
+
+  <!-- ================== MECANOGRAFÍA ============= -->
+  <h2>MÓDULO 3 — Mecanografía: escribir sin mirar el teclado</h2>
+
+  <p><b>La técnica:</b> cada dedo es dueño de sus teclas. La mano izquierda
+  descansa en <span class="deldedos">A S D F</span> y la derecha en
+  <span class="deldedos">J K L Ñ</span> (en <span class="tecla">F</span> y
+  <span class="tecla">J</span> hay una barrita para apoyar el índice sin
+  mirar).
+  Es el punto de partida al que vuelve cada mano después de cada tecla.</p>
+
+  <table>
+    <tr><th>Dedo (man. izq.)</th><th>Su teclado</th><th>Dedo (man. der.)</th><th>Su teclado</th></tr>
+    <tr><td>meñique</td><td><span class="deldedos">Q A Z</span></td><td>meñique</td><td><span class="deldedos">P Ñ −</span></td></tr>
+    <tr><td>anular</td><td><span class="deldedos">W S X</span></td><td>anular</td><td><span class="deldedos">O L .</span></td></tr>
+    <tr><td>medio</td><td><span class="deldedos">E D C</span></td><td>medio</td><td><span class="deldedos">I K ,</span></td></tr>
+    <tr><td>índice</td><td><span class="deldedos">R T F G V B</span></td><td>índice</td><td><span class="deldedos">Y U H J N M</span></td></tr>
+  </table>
+
+  <h3 id="zona-mecano">Entrenador que va dentro de esta página</h3>
+  <p style="background:#eaf2f8;border:1px solid var(--azul2);border-radius:8px;padding:8px 14px">
+    🚀 <b>Versión PRO del entrenador:</b> <a href="res/1_Mecanografia PRO - Entrenador.html">
+    <b>Mecanografía PRO - Entrenador.html</b></a> — mismo nivel pero con teclado
+    en pantalla que ilumina la próxima tecla con el color de su dedo, sonido,
+    barra de progreso y 8 niveles. Se abre aparte, está en esta misma carpeta.
+  </p>
+  <div class="mecano" id="zona-mecano">
+    <p style="margin-top:0"><b>Cómo funciona:</b> elegí tu nivel, hacé clic sobre
+    el cuadro de abajo y escribí el objetivo <b>sin mirar el teclado</b> (mirá el
+    objetivo de arriba). El entrenador te mide <b>PPM</b> (las letras ÷ 5 ÷ los
+    minutos que tardaste) y la <b>precisión</b> (% de letras bien tocadas a la
+    primera). Cuando el nivel se completa, tu récord queda guardado en esta
+    máquina.</p>
+
+    <label for="nivel">Nivel:</label>
+    <select id="nivel"></select>
+    <button id="reiniciar" type="button" style="padding:6px 14px;border-radius:6px;
+      border:1px solid var(--azul2);background:#eaf2f8;cursor:pointer;">Reiniciar nivel</button>
+
+    <div id="objetivo" aria-label="texto a copiar"></div>
+    <textarea id="entrada" placeholder="Empezá a escribir acá..." autocomplete="off"></textarea>
+
+    <div class="paneles">
+      <div class="panel"><div class="valor" id="v-ppm">—</div><div class="nombre">PPM</div></div>
+      <div class="panel"><div class="valor" id="v-prec">—</div><div class="nombre">Precisión</div></div>
+      <div class="panel"><div class="valor" id="v-seg">—</div><div class="nombre">Segundos</div></div>
+      <div class="panel"><div class="valor" id="v-record">—</div><div class="nombre">Tu récord</div></div>
+    </div>
+    <p id="resultado" style="font-weight:bold;color:var(--verde);display:none"></p>
+  </div>
+
+  <h3>Metas de mecanografía del curso</h3>
+  <table>
+    <tr><th>Escalón</th><th>Velocidad</th><th>Precisión mínima</th><th>Cómo se comprueba</th></tr>
+    <tr><td>1 · fila base y palabras cortas</td><td>12 a 18 PPM</td><td>90 %</td><td>Niveles 1 y 2 del entrenador, sin mirar el teclado</td></tr>
+    <tr><td>2 · texto real completo</td><td>25 PPM</td><td>92 %</td><td>Nivel 3 y 4 en un solo intento limpio</td></tr>
+    <tr><td>3 · texto con números y símbolos</td><td>40 PPM</td><td>94 %</td><td>Nivel 5 completo (factura con fechas y montos)</td></tr>
+  </table>
+  <div class="meta"><b>Regla del curso:</b> la precisión manda sobre la velocidad.
+  Un asistente que escribe mal una dirección de mail pierde un cliente; 15 PPM
+  con 98 % precisión es mejor perfil laboral que 40 PPM con 80 %. Los 40 PPM
+  llegan con la práctica diaria, no en el primer día.</div>
+
+  <!-- ====================== LOGROS ================== -->
+  <h2>Registro de logros de este ejercicio</h2>
+  <p>Se guarda en esta misma computadora: marcá los tuyos y quedan guardados
+  aunque cierres la página.</p>
+  <ul class="check" id="logros"></ul>
+  <button id="borrar" type="button" style="padding:6px 14px;border-radius:6px;
+    border:1px solid var(--gris);background:#f2f3f4;cursor:pointer;">Borrar mi registro</button>
+
+  <div class="docente">
+    <h2>Para el docente (no se entrega)</h2>
+    <p><b>Uso:</b> este HTML corre sin internet, se abre con doble clic (o en un
+    proyector) y sirve de material de aula y de práctica para la casa. El
+    registro (logros y récords) queda en cada máquina por el
+    <i>localStorage</i> del navegador.</p>
+    <p><b>Cronograma sugerido:</b> Módulo 1 (Windows): una clase. Módulo 2 (Word):
+    una clase. Módulo 3 (mecanografía): a mantener con 10 minutos al inicio de
+    cada clase ("la ronda del teclado") durante todo el curso.</p>
+    <p><b>Por qué la mecanografía, en este curso:</b> el asistente administrativo
+    trabaja más escribiendo (mails, facturas, instrucciones para las IA) que
+    clicando. Escribir sin mirar el teclado es el requisito previo para
+    aprovechar las asignaturas del curso: se nota desde la primera
+    consigna con ChatGPT.</p>
+    <p><b>Puntos de atención:</b></p>
+    <ul>
+      <li><b>Atajos de Word:</b> la tabla es la del Word en español; si hay
+      máquinas con Word en inglés, mostrá la columna correcta desde la
+      primera clase para que nadie aplique negrita cuando quería guardar.
+      Los atajos de copiar/cortar/pegar/deshacer/justificar son iguales en
+      todas las versiones.</li>
+      <li><b>La entrega es la carpeta:</b> en clase se revisa la carpeta del
+      desafío 1 con los archivos, y la versión PDF de la carta (desafío 13)
+      que se comparte por mail.</li>
+      <li><b>Entrenador offline:</b> el mecanógrafo no necesita internet. Si
+      el alumno cambia de máquina, el récord aparece en cero: no es una
+      pérdida, es un registro por máquina.</li>
+      <li><b>Teclas de posición en netbooks:</b> las teclas
+      Inicio/Fin cambian de lugar según el teclado: dejar que cada alumno
+      las pruebe una vez (fn + flecha) antes de arrancar la práctica.</li>
+    </ul>
+    <p><b>Integración con la IA del curso:</b> cuando la carta del desafío 11
+    esté lista, el alumno le pega el texto a ChatGPT, y le pide "reescrilo con
+    un tono más formal y más corto". Compara su versión con la respuesta de la
+    IA y decide qué cambia (agrega orden, resta exceso). A partir de ahí
+    el curso sigue integrando las tres herramientas del asistente:
+    teclado, Word e IA.</p>
+  </div>
+
+  <p class="pie">ITC — Curso Asistente Administrativo con IA ·
+  Ejercicio completo: Windows + Word + Mecanografía ·
+  Se imprime con Ctrl+P en el navegador</p>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  // ================= niveles del entrenador =================
+  var NIVELES=[
+    {n:'1 · Fila base (dedos anclados en F y J)',
+     t:'f d f d j k j k d f j k a s l k fdsa asdf jklñ fdsa fjdk jfld jdkl las alas salas' },
+    {n:'2 · Palabras de la fila base',
+     t:'la salsa falsa alada salas falda alas salada lada salsa falsa alas salas lada falda' },
+    {n:'3 · Todo el teclado (pangrama)',
+     t:'el veloz murciélago hindú comía feliz cardillo y kiwi. la cigüeña tocaba el saxofón tras el palmar del verano' },
+    {n:'4 · Texto administrativo',
+     t:'estimado cliente le informamos que su factura número 2485 vence el quince de septiembre la deuda se mantiene sin acreditar y le pedimos coordinar con el asistente de atención' },
+    {n:'5 · Datos y números (nivel final)',
+     t:'factura 2485 fecha 15/09/2026 total $45.300,00 cuit 27-24185996-1 vencimiento 30 días atención de 08 a 16 hs en la sucursal zona norte' }
+  ];
+
+  var sel=document.getElementById('nivel');
+  NIVELES.forEach(function(n,i){
+    var o=document.createElement('option'); o.value=i; o.textContent=n.n; sel.appendChild(o);
+  });
+
+  var objetivoDiv=document.getElementById('objetivo');
+  var entrada=document.getElementById('entrada');
+  var vPpm=document.getElementById('v-ppm');
+  var vPrec=document.getElementById('v-prec');
+  var vSeg=document.getElementById('v-seg');
+  var vRec=document.getElementById('v-record');
+  var resultado=document.getElementById('resultado');
+
+  var t0=null, cerrado=false;
+
+  function nivelActual(){ return +sel.value; }
+  function claveRecord(i){ return 'itc-mecano-record-'+i; }
+
+  function esc(s){
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function pintar(){
+    var target=NIVELES[nivelActual()].t;
+    var tec=entrada.value;
+    if(tec.length>0 && !t0){ t0=Date.now(); } // arranque del reloj con la primera letra
+    var html=''; var mal=0;
+    var corta=Math.min(tec.length, target.length);
+    for(var i=0;i<target.length;i++){
+      var cls='';
+      if(i<corta){
+        cls = (tec[i]===target[i]) ? 'ok' : 'mal';
+        if(cls==='mal') mal++;
+      }
+      if(i===corta && tec.length<target.length) cls+=' cursor';
+      html+='<span class="'+cls+'">'+esc(target[i])+'</span>';
+    }
+    objetivoDiv.innerHTML=html;
+
+    if(!t0){ vSeg.textContent='—'; vPpm.textContent='—'; vPrec.textContent='—'; }
+    else{
+      var seg=Math.max(1,(Date.now()-t0)/1000);
+      vSeg.textContent=Math.round(seg);
+      vPpm.textContent=Math.round((tec.length/5)/(seg/60));
+      vPrec.textContent=(100*(1-mal/Math.max(tec.length,1))).toFixed(0)+' %';
+    }
+    var r=localStorage.getItem(claveRecord(nivelActual()));
+    vRec.textContent=r?r+' PPM':'—';
+
+    if(tec.length>=target.length && tec.length>0 && !cerrado){
+      cerrado=true;
+      var ppm=Math.round((target.length/5)/((Date.now()-t0)/60/1000));
+      var prec=Math.max(0,100*(1-mal/target.length)).toFixed(0);
+      var viejo=+(localStorage.getItem(claveRecord(nivelActual()))||0);
+      var rec=(ppm>viejo);
+      if(rec) localStorage.setItem(claveRecord(nivelActual()),ppm);
+      resultado.style.display='block';
+      resultado.textContent='Nivel '+NIVELES[nivelActual()].n+' completado: '
+        +ppm+' PPM con '+prec+' % de precisión. '
+        +(rec?'¡Nuevo récord! ':'')+(ppm>=25&&prec>=92?'Meta alcanzada.':'Seguí practicando este nivel.');
+      vRec.textContent=localStorage.getItem(claveRecord(nivelActual()))+' PPM';
+      setTimeout(function(){
+        cerrado=false; entrada.value=''; t0=null;
+        resultado.style.display='none'; pintar(); entrada.focus();
+      },1500);
+    }
+  }
+
+  sel.addEventListener('change',function(){
+    entrada.value=''; t0=null; cerrado=false;
+    resultado.style.display='none'; pintar(); entrada.focus();
+  });
+  document.getElementById('reiniciar').addEventListener('click',function(){
+    entrada.value=''; t0=null; cerrado=false;
+    resultado.style.display='none'; pintar(); entrada.focus();
+  });
+  entrada.addEventListener('input',pintar);
+
+  // =================== logros ===================
+  var LOGROS=[
+    'M1 · Carpeta de entrega creada y renombrada (desafío 1)',
+    'M1 · Word, WordPad y Bloc abiertos con el teclado (desafío 2)',
+    'M1 · Alt+Tab y pantalla media y media (desafíos 3 y 4)',
+    'M1 · mis-datos.txt copiado, renombrado y deshecho (desafíos 5 a 7)',
+    'M1 · Alt+F4 y Win+L cerrando y bloqueando (desafíos 9 y 10)',
+    'M2 · Carta formateada con atajos, sin arrastrar el mouse (desafío 11)',
+    'M2 · Navegación con Ctrl+Inicio/Fin y palabra buscada (desafío 12)',
+    'M2 · carta-cliente.docx y .pdf guardados en mi carpeta (desafío 13)',
+    'M3 · 15 PPM con 90 % (niveles 1 y 2)',
+    'M3 · 25 PPM con 92 % (niveles 3 y 4)',
+    'M3 · 40 PPM con 94 % (nivel 5 completo)'
+  ];
+  var lista=document.getElementById('logros');
+  LOGROS.forEach(function(txt,i){
+    var li=document.createElement('li');
+    var inn=document.createElement('input');
+    inn.type='checkbox';
+    inn.checked = localStorage.getItem('itc-mecano-logro-'+i)==='1';
+    inn.addEventListener('change',function(){
+      localStorage.setItem('itc-mecano-logro-'+i, inn.checked?'1':'0');
+    });
+    var lbl=document.createElement('label');
+    lbl.style.cursor='pointer';
+    lbl.appendChild(inn);
+    lbl.appendChild(document.createTextNode(' '+txt));
+    li.appendChild(lbl);
+    lista.appendChild(li);
+  });
+  document.getElementById('borrar').addEventListener('click',function(){
+    if(confirm('¿Borrar los logros y récords guardados en esta computadora?')){
+      for(var i=0;i<NIVELES.length;i++) localStorage.removeItem(claveRecord(i));
+      LOGROS.forEach(function(t,i){ localStorage.removeItem('itc-mecano-logro-'+i); });
+      location.reload();
+    }
+  });
+
+  // init
+  sel.value='0';
+  pintar();
+})();
+</script>
+</body>
+</html>
