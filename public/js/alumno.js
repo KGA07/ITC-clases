@@ -19,6 +19,7 @@ let _cursos = []; // catálogo bulk recibido (objeto completo)
 let _sel = null; // curso abierto (null = grilla de cursos)
 let _clasesOrden = []; // ids de las clases visibles en orden de lectura (flechas prev/next)
 const _dudaCtx = { nombre: '', docente: null, curso: '' }; // para el boton de dudas por WhatsApp
+let _cupos = { total: 2, usados: 0, restantes: 2 }; // saldo de recuperaciones (M4)
 
 function abrirModal(url, nombre) {
   document.getElementById('modalTitle').textContent = nombre;
@@ -130,7 +131,75 @@ function renderClaseBloqueada(cl) {
     '<span class="b-icon" aria-hidden="true">\ud83d\udd12</span>' +
     '<span class="info"><b>' + esc(cl.titulo) + '</b>' +
     '<small>' + esc(cl.motivo || 'Todav\u00eda no disponible.') + '</small></span>';
+  // recuperacion con cupos (M4): solo si el motivo es la ausencia de ese dia
+  const esAusente = /ausente/i.test(String(cl.motivo || ''));
+  if (esAusente || cl.recuperacion) {
+    fila.appendChild(cajaRecuperacion(cl, fila));
+  }
   return fila;
+}
+
+/* pide recuperacion de la clase gastando 1 cupo (M4) */
+function cajaRecuperacion(cl, fila) {
+  const caja = document.createElement('div');
+  caja.className = 'rec-caja';
+  caja.style.cssText = 'width:100%;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(128,128,128,.3)';
+  const estado = (cl.recuperacion || {}).estado;
+  const fecha = cl.recuperacion && cl.recuperacion.fecha
+    ? new Date(cl.recuperacion.fecha).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) : '';
+  if (estado === 'aprobada') {
+    caja.innerHTML = `<small style="color:var(--text-soft)">🎟 Recuperación aprobada${fecha ? ' el ' + esc(fecha) : ''} — coordiná con tu profesor cuándo la rendís.</small>`;
+    return caja;
+  }
+  if (estado === 'pendiente') {
+    caja.innerHTML = `<small style="color:var(--text-soft)">⏳ Pediste esta recuperación${fecha ? ' el ' + esc(fecha) : ''}: esperando que tu profesor la apruebe.</small>`;
+    return caja;
+  }
+  const saldo = document.createElement('small');
+  saldo.style.color = 'var(--text-soft)';
+  saldo.textContent = `🎟 Recuperaciones disponibles: ${_cupos.restantes} de ${_cupos.total}`;
+  caja.appendChild(saldo);
+  if (_cupos.restantes <= 0) {
+    const aviso = document.createElement('small');
+    aviso.style.color = '#c0392b';
+    aviso.textContent = 'Se te acabaron las recuperaciones: hablalo con tu profesor para que te las renueve.';
+    caja.appendChild(aviso);
+    return caja;
+  }
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'btn btn-ghost btn-sm';
+  btn.textContent = '🎟 Solicitar recuperación';
+  btn.title = 'Usa 1 de tus recuperaciones para reponer esta clase';
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    try {
+      const res = await apiFetch('/alumno/recuperaciones', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ claseId: cl.id })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        alert(d.error || 'No se pudo pedir la recuperación.');
+        btn.disabled = false;
+        return;
+      }
+      _cupos = d.cupos || _cupos;
+      cl.recuperacion = d.recuperacion || { estado: 'pendiente', fecha: new Date().toISOString() };
+      // re-render de la fila con el estado nuevo
+      const padre = fila.parentElement;
+      if (padre) {
+        const nueva = renderClaseBloqueada(cl);
+        padre.replaceChild(nueva, fila);
+      }
+    } catch (e) {
+      btn.disabled = false;
+      alert('Error de red. Probá de nuevo.');
+    }
+  });
+  caja.appendChild(btn);
+  return caja;
 }
 
 /* botón de duda por clase: abre WhatsApp con el mensaje prellenado */
@@ -647,6 +716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!res.ok) throw new Error('No se pudo cargar tu material.');
     const d = await res.json();
     _cursos = d.cursos || [];
+    _cupos = d.cupos || { total: 2, usados: 0, restantes: 2 };
     // programas de estudios oficiales (estaticos, de itcarg.com)
     let _planes = {};
     try { const rp = await fetch('/data/planes.json'); if (rp.ok) _planes = await rp.json(); } catch (e) {}

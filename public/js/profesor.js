@@ -157,7 +157,7 @@ function renderAlumnos() {
     div.className = 'p-alumno';
     div.innerHTML =
       `<span class="p-avatar">${esc(initials(a.nombre_completo))}</span>` +
-      `<div class="p-alumno-info"><b>${esc(a.nombre_completo)}</b><small>${esc(a.usuario)}${a.horario ? ' · ' + esc(a.horario) : ''}${a.email ? '<br>' + esc(a.email) : ''}</small><small>${(a.permisos || []).length} ${(a.permisos || []).length === 1 ? 'material' : 'materiales'} · ${esc(etiquetaCursosProf(a))}</small></div>`;
+      `<div class="p-alumno-info"><b>${esc(a.nombre_completo)}</b><small>${esc(a.usuario)}${a.horario ? ' · ' + esc(a.horario) : ''}${a.email ? '<br>' + esc(a.email) : ''}</small><small>${(a.permisos || []).length} ${(a.permisos || []).length === 1 ? 'material' : 'materiales'} · 🎟 ${Math.max(0, (a.cuposTotal || 2) - (a.cuposUsados || 0))}/${a.cuposTotal === undefined ? 2 : a.cuposTotal} cupos · ${esc(etiquetaCursosProf(a))}</small></div>`;
     const acciones = document.createElement('div');
     acciones.className = 'p-alumno-acciones';
     const btnEdit = document.createElement('button');
@@ -166,11 +166,15 @@ function renderAlumnos() {
     const btnPass = document.createElement('button');
     btnPass.type = 'button'; btnPass.className = 'btn btn-ghost btn-sm'; btnPass.textContent = '🔑'; btnPass.title = 'Nueva contraseña';
     btnPass.addEventListener('click', () => cambiarClaveAlumnoProf(a));
+    const btnCupos = document.createElement('button');
+    btnCupos.type = 'button'; btnCupos.className = 'btn btn-ghost btn-sm'; btnCupos.textContent = '➕1 cupo'; btnCupos.title = 'Renovar cupos de recuperación (suma 1 al total)';
+    btnCupos.addEventListener('click', () => renovarCupos(a));
     const btnDel = document.createElement('button');
     btnDel.type = 'button'; btnDel.className = 'btn btn-ghost btn-sm'; btnDel.textContent = '🗑️'; btnDel.title = 'Borrar alumno';
     btnDel.addEventListener('click', () => borrarAlumnoProf(a));
     acciones.appendChild(btnEdit);
     acciones.appendChild(btnPass);
+    acciones.appendChild(btnCupos);
     acciones.appendChild(btnDel);
     div.appendChild(acciones);
     // progreso del alumno en el curso activo (vistas marcadas en el aula).
@@ -841,6 +845,96 @@ async function borrarEntrega(e) {
 
 // ── fin entregas ────────────────────────────────────────────────────────────
 
+// ── Recuperaciones con cupos (M4) ──────────────────────────────────────────
+let recupMias = [];
+
+async function cargarRecuperaciones() {
+  try {
+    const res = await apiFetch('/prof/recuperaciones');
+    if (res.status === 401) return logout();
+    if (!res.ok) return;
+    recupMias = (await res.json()).recuperaciones || [];
+    renderRecuperaciones();
+  } catch { /* silencioso */ }
+}
+
+function renderRecuperaciones() {
+  const sub = document.getElementById('pSubRecuperaciones');
+  const caja = document.getElementById('pListaRecuperaciones');
+  if (!caja) return;
+  const selFiltro = document.getElementById('pRecFiltro');
+  const filtro = selFiltro ? selFiltro.value : '';
+  const rows = recupMias.filter((r) => !filtro || r.estado === filtro);
+  const pendientes = recupMias.filter((r) => r.estado === 'pendiente').length;
+  sub.textContent = `${pendientes} pendiente${pendientes === 1 ? '' : 's'} de ${recupMias.length} pedido${recupMias.length === 1 ? '' : 's'} de tus cursos. Aprobar la de un menor sugiere avisar a su tutor (hablá con la familia).`;
+  caja.innerHTML = '';
+  if (!rows.length) {
+    caja.innerHTML = '<p class="sub">' + (recupMias.length ? 'Ningún pedido con ese filtro.' : 'Cuando un alumno pida una recuperación, aparece acá y le resta un cupo.') + '</p>';
+    return;
+  }
+  const icono = { pendiente: '⏳', aprobada: '✅', rechazada: '❌' };
+  rows.forEach((r) => {
+    const fila = document.createElement('div');
+    fila.className = 'p-mat-fila';
+    fila.innerHTML =
+      `<span class="p-mat-emoji" aria-hidden="true">${icono[r.estado] || '🎟️'}</span>` +
+      `<span class="p-mat-nombre">${esc(r.alumnoNombre || r.alumnoId)}<small>${esc(r.claseTitulo || r.claseId)}` +
+      `${r.fecha ? ' · pedido ' + fechaCorta(String(r.fecha).slice(0, 10)) : ''} · ${esc(r.estado)}` +
+      `${r.resueltoPor ? ' · resuelto por ' + esc(r.resueltoPor) : ''}</small></span>`;
+    const acciones = document.createElement('span');
+    acciones.className = 'p-mat-acciones';
+    if (r.estado === 'pendiente') {
+      const ok = document.createElement('button');
+      ok.type = 'button';
+      ok.className = 'btn btn-primary btn-sm';
+      ok.textContent = '✅ Aprobar';
+      ok.addEventListener('click', () => resolverRecuperacion(r, 'aprobada', false));
+      const no = document.createElement('button');
+      no.type = 'button';
+      no.className = 'btn btn-ghost btn-sm';
+      no.textContent = '❌ Rechazar';
+      no.addEventListener('click', () => resolverRecuperacion(r, 'rechazada', false));
+      const noDev = document.createElement('button');
+      noDev.type = 'button';
+      noDev.className = 'btn btn-ghost btn-sm';
+      noDev.textContent = '❌↩️ Rechazar + devolver cupo';
+      noDev.title = 'Rechaza y le devuelve el cupo al alumno';
+      noDev.addEventListener('click', () => resolverRecuperacion(r, 'rechazada', true));
+      acciones.appendChild(ok);
+      acciones.appendChild(no);
+      acciones.appendChild(noDev);
+    }
+    fila.appendChild(acciones);
+    caja.appendChild(fila);
+  });
+}
+
+async function resolverRecuperacion(r, estado, devolverCupo) {
+  const res = await apiFetch('/prof/recuperaciones', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ alumnoId: r.alumnoId, claseId: r.claseId, estado, devolverCupo })
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) return toast(d.error || 'No se pudo resolver.');
+  toast(estado === 'aprobada' ? '✓ Recuperación aprobada' : (devolverCupo ? '✓ Rechazada y cupo devuelto' : '✓ Rechazada (el cupo queda consumido)'));
+  cargarRecuperaciones();
+}
+
+async function renovarCupos(a) {
+  const res = await apiFetch(`/prof/alumnos/${encodeURIComponent(a.id)}/cupos`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ suma: 1 })
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) return toast(d.error || 'No se pudo renovar.');
+  toast(`✓ Cupos renovados: ${d.cupos.restantes}/${d.cupos.total} disponibles`);
+  cargar();
+}
+
+// ── fin recuperaciones ──────────────────────────────────────────────────────
+
 // ── nav + boot ─────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   // vista previa: el admin abrió /profesor#pi=<token>. El token va a memoria,
@@ -884,6 +978,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // al entrar a la sección refrescamos la lista (queda al día)
     if (b.dataset.sec === 'practicas') b.addEventListener('click', () => { llenarSelectPracticas(); cargarPracticas(); });
     if (b.dataset.sec === 'entregas') b.addEventListener('click', () => { llenarSelectEntregas(); cargarEntregas(); });
+    if (b.dataset.sec === 'recuperaciones') b.addEventListener('click', cargarRecuperaciones);
   });
 
   // entregas: wiring
@@ -893,6 +988,12 @@ document.addEventListener('DOMContentLoaded', () => {
   if (selEntClase) selEntClase.addEventListener('change', renderEntregas);
   const selEntFiltro = document.getElementById('pEntFiltro');
   if (selEntFiltro) selEntFiltro.addEventListener('change', renderEntregas);
+
+  // recuperaciones: wiring
+  const btnRec = document.getElementById('pBtnVerRecuperaciones');
+  if (btnRec) btnRec.addEventListener('click', cargarRecuperaciones);
+  const selRecFiltro = document.getElementById('pRecFiltro');
+  if (selRecFiltro) selRecFiltro.addEventListener('change', renderRecuperaciones);
 
   // alumnos: wiring
   const btnNuevoAl = document.getElementById('pBtnNuevoAlumno');

@@ -70,6 +70,9 @@ const j = (r) => r.json().catch(() => ({}));
   ok('crear alumno con permisos', r.ok, String(r.status));
   const alumnoId = ((await j(r)).alumno || {}).id;
 
+  // limpia marcas de asistencia residuales sobre ese id (evita "ausente" de otros E2E)
+  await fetch(BASE + '/prof/asistencia', { method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tDoc }, body: JSON.stringify({ claseId: clase1.id, alumnoId, estado: 'sin-marcar' }) });
+
   // 5) login alumno
   r = await fetch(BASE + '/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nombre: 'prueba.entrega', password: 'prueba123' }) });
   ok('login alumno', r.ok, String(r.status));
@@ -138,7 +141,7 @@ const j = (r) => r.json().catch(() => ({}));
   if (alumnoId) await fetch(BASE + '/alumnos/' + alumnoId, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tDoc } });
   r = await fetch(BASE + '/docentes', { headers: { Authorization: 'Bearer ' + tAdmin } });
   for (const u of (await j(r)).docentes || []) {
-    if (u.nombre === 'prof.test') await fetch(BASE + '/docentes/' + u.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tAdmin } });
+    if (u.usuario === 'prof.test') await fetch(BASE + '/docentes/' + u.id, { method: 'DELETE', headers: { Authorization: 'Bearer ' + tAdmin } });
   }
   console.log(fallos ? '\nHAY ' + fallos + ' FALLOS' : '\nE2E COMPLETO SIN FALLOS');
 })().catch((e) => { console.log('ERROR FATAL:', e.message); });

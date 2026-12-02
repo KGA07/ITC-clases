@@ -36,6 +36,7 @@
       <button type="button" class="p-nav-item" data-sec="asistencia">📋 Asistencia</button>
       <button type="button" class="p-nav-item" data-sec="practicas">🧩 Mis Prácticas</button>
       <button type="button" class="p-nav-item" data-sec="entregas">📥 Entregas</button>
+      <button type="button" class="p-nav-item" data-sec="recuperaciones">🎟️ Recuperaciones</button>
     </nav>
     <div class="p-side-pie">
       <b id="pDocenteNombre">…</b>
@@ -130,6 +131,26 @@
           </div>
         </div>
         <div id="pListaEntregas"></div>
+      </section>
+
+      <!-- ════ RECUPERACIONES ════ -->
+      <section data-panel="recuperaciones" class="hidden">
+        <h1 class="p-h1">Recuperaciones</h1>
+        <p class="sub" id="pSubRecuperaciones">Pedidos de recuperación de tus alumnos (cada uno gasta un cupo del alumno).</p>
+        <div class="p-card">
+          <div class="p-card-head"><b>🎟️ Pedidos de recuperación</b></div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0">
+            <select id="pRecFiltro" aria-label="Estado del pedido">
+              <option value="pendiente">Pendientes</option>
+              <option value="">Todos</option>
+              <option value="aprobada">Aprobadas</option>
+              <option value="rechazada">Rechazadas</option>
+            </select>
+            <button type="button" class="btn btn-primary btn-sm" id="pBtnVerRecuperaciones">Listar</button>
+          </div>
+          <small class="sub" style="display:block;padding:0 12px 10px">Rechazar NO devuelve el cupo solo: si corresponde, usá «Rechazar y devolver cupo». Para renovar los cupos de un alumno, andá a Mis Alumnos y usá «➕1 cupo».</small>
+        </div>
+        <div id="pListaRecuperaciones"></div>
       </section>
     </div>
   </main>

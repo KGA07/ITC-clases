@@ -25,6 +25,8 @@ function vistaPublica(alumno) {
     curso: alumno.curso || '',
     cursos: cursosDe(alumno),
     horario: alumno.horario || '',
+    cuposTotal: Number(alumno.cuposTotal === undefined ? 2 : alumno.cuposTotal) || 0,
+    cuposUsados: Number(alumno.cuposUsados === undefined ? 0 : alumno.cuposUsados) || 0,
     permisos: alumno.permisos || [],
     creado: alumno.creado || ''
   };
@@ -295,6 +297,18 @@ async function catalogoAlumno(req, res) {
     if (String(e.alumnoId) !== String(ctx.alumno.id)) continue;
     (entregasPorClase[String(e.claseId)] = entregasPorClase[String(e.claseId)] || []).push(e);
   }
+  // recuperaciones pedidas por ESTE alumno (M4): mapa claseId -> { estado, fecha }
+  const recsPorClase = {};
+  for (const r of await db.listRecuperaciones()) {
+    if (String(r.alumnoId) !== String(ctx.alumno.id)) continue;
+    recsPorClase[String(r.claseId)] = { estado: r.estado, fecha: r.fecha || null };
+  }
+  // saldo de cupos: total, usados y restantes
+  const saldoCupos = {
+    total: Math.max(0, Number(ctx.alumno.cuposTotal === undefined ? 2 : ctx.alumno.cuposTotal) || 0),
+    usados: Math.max(0, Number(ctx.alumno.cuposUsados === undefined ? 0 : ctx.alumno.cuposUsados) || 0)
+  };
+  saldoCupos.restantes = Math.max(0, saldoCupos.total - saldoCupos.usados);
   // un bloque por cada curso asignado, con las clases visibles de ese curso.
   // En la misma respuesta van los archivos permitidos de cada clase: así el
   // aula carga con 1 solo pedido (antes era 1 pedido por clase).
@@ -317,6 +331,8 @@ async function catalogoAlumno(req, res) {
         const mias = (entregasPorClase[String(cl.id)] || [])
           .sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')));
         cl.entregas = mias;
+        // recuperacion de esta clase, si la pidio (M4)
+        cl.recuperacion = recsPorClase[String(cl.id)] || null;
       }
       vista.totalClases = clases;
       vista.totalMateriales = materiales;
@@ -331,6 +347,7 @@ async function catalogoAlumno(req, res) {
     dia: ctx.alumno.dia || '',
     horario: ctx.alumno.horario || '',
     docente: docentes.length ? { nombre: docentes[0].nombre_completo, telefono: docentes[0].telefono || '' } : null,
+    cupos: saldoCupos,
     cursos,
     // compat: si tiene un solo curso, exponerlo como curso único también
     curso: cursos.length === 1 ? cursos[0] : null,

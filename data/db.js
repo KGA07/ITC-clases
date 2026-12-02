@@ -45,6 +45,9 @@ function migrar(memoryDoc) {
     if (!Array.isArray(a.cursos)) { a.cursos = a.curso ? [a.curso] : []; cambio = true; }
     if (!a.curso && a.cursos.length) { a.curso = a.cursos[0]; cambio = true; }
     if (a.curso && !a.cursos.includes(a.curso)) { a.cursos.unshift(a.curso); cambio = true; }
+    // cupos de recuperacion (M4): default 2 por alumno si no tiene el campo
+    if (a.cuposTotal === undefined) { a.cuposTotal = 2; cambio = true; }
+    if (a.cuposUsados === undefined) { a.cuposUsados = 0; cambio = true; }
   }
   return cambio;
 }
@@ -286,6 +289,13 @@ async function deleteAlumno(id) {
   if (!esPostgres && memoryDB) {
     memoryDB.alumnos = memoryDB.alumnos.filter((a) => String(a.id) !== String(id));
   }
+  // higiene: se van tambien sus marcas de asistencia y pedidos de recuperacion
+  for (const r of await store.listRows('as:')) {
+    if (r.k.endsWith('|' + String(id))) await store.removeRow(r.k);
+  }
+  for (const r of await store.listRows('rec:')) {
+    if (r.k.startsWith('rec:' + String(id) + '|')) await store.removeRow(r.k);
+  }
 }
 
 // habilitaciones: key = `${cursoId}::${claseId}`; null borra
@@ -444,6 +454,35 @@ async function removeEntrega(id) {
   }
 }
 
+// ── Recuperaciones con cupos (M4) ──────────────────────────────────────────
+// rec:<alumnoId|claseId> = { estado, fecha, resueltoPor, resueltoEl, ... }
+// Una fila por alumno y clase: pedirla de nuevo la reescribe.
+async function listRecuperaciones() {
+  const filas = [];
+  for (const r of await store.listRows('rec:')) {
+    const k = r.k.slice(4);
+    const i = k.indexOf('|');
+    filas.push(Object.assign(
+      { alumnoId: i >= 0 ? k.slice(0, i) : k, claseId: i >= 0 ? k.slice(i + 1) : '' },
+      r.value || {}
+    ));
+  }
+  return filas;
+}
+
+async function getRecuperacion(alumnoId, claseId) {
+  const fila = await store.getRow('rec:' + String(alumnoId) + '|' + String(claseId));
+  return fila ? Object.assign({ alumnoId: String(alumnoId), claseId: String(claseId) }, fila) : null;
+}
+
+async function setRecuperacion(alumnoId, claseId, meta) {
+  await store.setRow('rec:' + String(alumnoId) + '|' + String(claseId), Object.assign({}, meta));
+}
+
+async function removeRecuperacion(alumnoId, claseId) {
+  await store.removeRow('rec:' + String(alumnoId) + '|' + String(claseId));
+}
+
 async function saveTokens(list) {
   await store.setRow('tokens', list || []);
   if (!esPostgres && memoryDB) memoryDB.refreshTokens = list || [];
@@ -497,6 +536,10 @@ module.exports = {
   getEntregaData,
   saveEntrega,
   removeEntrega,
+  listRecuperaciones,
+  getRecuperacion,
+  setRecuperacion,
+  removeRecuperacion,
   seedData,
   getStorageInfo
 };

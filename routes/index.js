@@ -13,6 +13,7 @@ const docentesCtrl = require('../controllers/docenteController');
 const aulaCtrl = require('../controllers/aulaController');
 const practicasCtrl = require('../controllers/practicasController');
 const entregasCtrl = require('../controllers/entregasController');
+const recupCtrl = require('../controllers/recuperacionesController');
 
 const router = Router();
 
@@ -64,6 +65,13 @@ router.get('/prof/entregas', apiLimiter, auth, profAuth, entregasCtrl.listarDoce
 router.put('/prof/entregas/:id', apiLimiter, auth, profAuth, entregasCtrl.corregir);
 router.delete('/prof/entregas/:id', apiLimiter, auth, profAuth, entregasCtrl.borrar);
 router.get('/entregas/:id/file', apiLimiter, auth, entregasCtrl.archivo);
+
+// ── Recuperaciones con cupos: el alumno pide, el docente resuelve ───────────
+router.post('/alumno/recuperaciones', apiLimiter, auth, alumnoAuth, recupCtrl.pedir);
+router.get('/alumno/recuperaciones', apiLimiter, auth, alumnoAuth, recupCtrl.mias);
+router.get('/prof/recuperaciones', apiLimiter, auth, profAuth, recupCtrl.listarDocente);
+router.put('/prof/recuperaciones', apiLimiter, auth, profAuth, recupCtrl.resolver);
+router.post('/prof/alumnos/:id/cupos', apiLimiter, auth, profAuth, recupCtrl.renovar);
 
 function alumnoAuth(req, res, next) {
   if (!req.user || req.user.tipo !== 'alumno') return res.status(403).json({ error: 'Solo alumnos' });

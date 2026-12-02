@@ -107,6 +107,9 @@ function filaDesdeDoc(doc, k) {
     // entregas del alumno: claves et:<claseId|id> y ed:<id> en doc.entregas
     case k.startsWith('et:') || k.startsWith('ed:'):
       return (doc.entregas || {})[k];
+    // recuperaciones con cupos: rec:<alumnoId|claseId> en doc.recuperaciones
+    case k.startsWith('rec:'):
+      return (doc.recuperaciones || {})[entidadRaw];
     default: return undefined;
   }
 }
@@ -141,7 +144,6 @@ function filaADoc(doc, k, value) {
   if (k.startsWith('as:')) {
     doc.asistencia = doc.asistencia || {};
     const [claseId, alumnoId] = entidadRaw.split('|');
-    doc.asistencia[claseId] = doc.asistencia || {};
     doc.asistencia[claseId] = doc.asistencia[claseId] || {};
     if (value === undefined) delete doc.asistencia[claseId][alumnoId];
     else doc.asistencia[claseId][alumnoId] = value;
@@ -159,6 +161,12 @@ function filaADoc(doc, k, value) {
     else doc.entregas[k] = value;
     return;
   }
+  if (k.startsWith('rec:')) {
+    doc.recuperaciones = doc.recuperaciones || {};
+    if (value === undefined) delete doc.recuperaciones[entidadRaw];
+    else doc.recuperaciones[entidadRaw] = value;
+    return;
+  }
 }
 
 function filasDSDeDoc(doc) {
@@ -172,12 +180,13 @@ function filasDSDeDoc(doc) {
   }
   for (const [k, v] of Object.entries(doc.practicas || {})) out.push({ k, value: v });
   for (const [k, v] of Object.entries(doc.entregas || {})) out.push({ k, value: v });
+  for (const [k, v] of Object.entries(doc.recuperaciones || {})) out.push({ k: 'rec:' + k, value: v });
   if (doc.refreshTokens) out.push({ k: 'tokens', value: doc.refreshTokens });
   return out;
 }
 
 function seedDocVacio() {
-  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, refreshTokens: [] };
+  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, recuperaciones: {}, refreshTokens: [] };
 }
 
 // ── Almacén en Postgres (producción / Vercel) ────────────────────────────────
