@@ -1,12 +1,13 @@
 'use strict';
 
-const CACHE = 'itc-clases-v47';
+const CACHE = 'itc-clases-v48';
 const ASSETS = [
   '/',
   '/inicio',
   '/gestor',
   '/profesor',
   '/alumno',
+  '/calendario',
   '/visor',
   '/config.js',
   '/css/styles.css',
@@ -17,6 +18,7 @@ const ASSETS = [
   '/js/profesor.js',
   '/js/alumno.js',
   '/js/visor.js',
+  '/js/calendario.js',
   '/img/logo-itc.svg',
   '/img/logo-udemm.svg',
   '/img/icon-48.png',
@@ -49,7 +51,7 @@ self.addEventListener('fetch', (e) => {
   const esCodigo = /\.js$/.test(url.pathname) || /\.css$/.test(url.pathname) || url.pathname === '/config.js';
 
   // Las páginas, los interactivos y el codigo van con red primero (fallback a cache).
-  const isPage = url.pathname === '/' || ['/inicio', '/curso', '/clase', '/gestor', '/profesor', '/alumno', '/visor'].includes(url.pathname) ||
+  const isPage = url.pathname === '/' || ['/inicio', '/curso', '/clase', '/gestor', '/profesor', '/alumno', '/calendario', '/visor'].includes(url.pathname) ||
     url.pathname.startsWith('/html/interactivos/');
 
   if (isPage || esCodigo) {

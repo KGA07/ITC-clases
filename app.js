@@ -49,6 +49,7 @@ const pages = {
   '/gestor': 'gestor.html',
   '/profesor': 'profesor.html',
   '/alumno': 'alumno.html',
+  '/calendario': 'calendario.html',
   '/visor': 'visor.html',
   '/archivo': 'archivo.html'
 };

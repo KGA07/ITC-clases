@@ -110,6 +110,18 @@ function filaDesdeDoc(doc, k) {
     // recuperaciones con cupos: rec:<alumnoId|claseId> en doc.recuperaciones
     case k.startsWith('rec:'):
       return (doc.recuperaciones || {})[entidadRaw];
+    // eventos del calendario: ev:<cursoId|id> en doc.eventos
+    case k.startsWith('ev:'):
+      return (doc.eventos || {})[k];
+    // feriados: fest:<YYYY-MM-DD> en doc.feriados
+    case k.startsWith('fest:'):
+      return (doc.feriados || {})[entidadRaw];
+    // cola de correos: ntf:<id> en doc.notificaciones
+    case k.startsWith('ntf:'):
+      return (doc.notificaciones || {})[entidadRaw];
+    // antiduplicado de avisos: rd:<fecha|tipo|destino> en doc.avisoEnviados
+    case k.startsWith('rd:'):
+      return (doc.avisoEnviados || {})[entidadRaw];
     default: return undefined;
   }
 }
@@ -167,6 +179,30 @@ function filaADoc(doc, k, value) {
     else doc.recuperaciones[entidadRaw] = value;
     return;
   }
+  if (k.startsWith('ev:')) {
+    doc.eventos = doc.eventos || {};
+    if (value === undefined) delete doc.eventos[k];
+    else doc.eventos[k] = value;
+    return;
+  }
+  if (k.startsWith('fest:')) {
+    doc.feriados = doc.feriados || {};
+    if (value === undefined) delete doc.feriados[entidadRaw];
+    else doc.feriados[entidadRaw] = value;
+    return;
+  }
+  if (k.startsWith('ntf:')) {
+    doc.notificaciones = doc.notificaciones || {};
+    if (value === undefined) delete doc.notificaciones[entidadRaw];
+    else doc.notificaciones[entidadRaw] = value;
+    return;
+  }
+  if (k.startsWith('rd:')) {
+    doc.avisoEnviados = doc.avisoEnviados || {};
+    if (value === undefined) delete doc.avisoEnviados[entidadRaw];
+    else doc.avisoEnviados[entidadRaw] = value;
+    return;
+  }
 }
 
 function filasDSDeDoc(doc) {
@@ -181,12 +217,16 @@ function filasDSDeDoc(doc) {
   for (const [k, v] of Object.entries(doc.practicas || {})) out.push({ k, value: v });
   for (const [k, v] of Object.entries(doc.entregas || {})) out.push({ k, value: v });
   for (const [k, v] of Object.entries(doc.recuperaciones || {})) out.push({ k: 'rec:' + k, value: v });
+  for (const [k, v] of Object.entries(doc.eventos || {})) out.push({ k, value: v });
+  for (const [k, v] of Object.entries(doc.feriados || {})) out.push({ k: 'fest:' + k, value: v });
+  for (const [k, v] of Object.entries(doc.notificaciones || {})) out.push({ k: 'ntf:' + k, value: v });
+  for (const [k, v] of Object.entries(doc.avisoEnviados || {})) out.push({ k: 'rd:' + k, value: v });
   if (doc.refreshTokens) out.push({ k: 'tokens', value: doc.refreshTokens });
   return out;
 }
 
 function seedDocVacio() {
-  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, recuperaciones: {}, refreshTokens: [] };
+  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, recuperaciones: {}, eventos: {}, feriados: {}, notificaciones: {}, avisoEnviados: {}, refreshTokens: [] };
 }
 
 // ── Almacén en Postgres (producción / Vercel) ────────────────────────────────

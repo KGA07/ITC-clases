@@ -14,6 +14,7 @@ const aulaCtrl = require('../controllers/aulaController');
 const practicasCtrl = require('../controllers/practicasController');
 const entregasCtrl = require('../controllers/entregasController');
 const recupCtrl = require('../controllers/recuperacionesController');
+const cronCtrl = require('../controllers/cronController');
 
 const router = Router();
 
@@ -91,6 +92,17 @@ router.post('/gestor/accion', apiLimiter, auth, profAuth, gestorCtrl.accion);
 // â”€â”€ Visor de materiales de Drive (inline en el sitio) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 // Sirve el archivo con el Content-Type correcto para renderizar HTML dentro
 // del aula (la vista de Drive solo muestra el codigo fuente).
+router.get('/cron/recordatorios', cronCtrl.recordatoriosDiarios);
+
+// ─── Calendario de cursada (M3): eventos, feriados y vista mensual ───────────
+const calCtrl = require('../controllers/calendarioController');
+router.get('/prof/calendario', apiLimiter, auth, profAuth, calCtrl.listarDocente);
+router.post('/prof/eventos', apiLimiter, auth, profAuth, calCtrl.crearEvento);
+router.delete('/prof/eventos/:id', apiLimiter, auth, profAuth, calCtrl.borrarEvento);
+router.put('/prof/feriados', apiLimiter, auth, profAuth, calCtrl.guardarFeriado);
+router.delete('/prof/feriados/:fecha', apiLimiter, auth, profAuth, calCtrl.borrarFeriado);
+router.get('/alumno/calendario', apiLimiter, auth, alumnoAuth, calCtrl.calendarioAlumno);
+
 router.get('/media/:fileId', apiLimiter, auth, serveFile);
 
 module.exports = router;

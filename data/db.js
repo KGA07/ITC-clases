@@ -483,6 +483,105 @@ async function removeRecuperacion(alumnoId, claseId) {
   await store.removeRow('rec:' + String(alumnoId) + '|' + String(claseId));
 }
 
+// ── Calendario: eventos del curso (M3) ─────────────────────────────────────
+// ev:<cursoId|id> = { id, cursoId, tipo, fecha, titulo, claseId?, ... }
+async function proximaEventoId() {
+  if (esPostgres) return String(await store.nextNumber('seq:eventos', 1));
+  let max = 0;
+  for (const r of await store.listRows('ev:')) {
+    const x = /(?:^|\|)ev-(\d+)$/.exec(r.k) || /ev:(\d+)$/.exec(r.k);
+    if (x) max = Math.max(max, parseInt(x[1], 10));
+  }
+  return 'ev-' + (max + 1);
+}
+
+async function addEvento(cursoId, meta) {
+  const id = await proximaEventoId();
+  await store.setRow('ev:' + String(cursoId) + '|' + id, Object.assign({}, meta, { id, cursoId: String(cursoId) }));
+  return id;
+}
+
+async function listEventos() {
+  const filas = [];
+  for (const r of await store.listRows('ev:')) {
+    const k = r.k.slice(3);
+    const i = k.indexOf('|');
+    filas.push(Object.assign({ cursoId: i >= 0 ? k.slice(0, i) : k }, r.value || {}));
+  }
+  return filas;
+}
+
+async function getEvento(cursoId, id) {
+  const fila = await store.getRow('ev:' + String(cursoId) + '|' + String(id));
+  return fila ? Object.assign({ id: String(id), cursoId: String(cursoId) }, fila) : null;
+}
+
+async function saveEvento(cursoId, id, meta) {
+  await store.setRow('ev:' + String(cursoId) + '|' + String(id), Object.assign({}, meta));
+}
+
+async function removeEvento(cursoId, id) {
+  await store.removeRow('ev:' + String(cursoId) + '|' + String(id));
+}
+
+// ── Calendario: feriados (M3) ──────────────────────────────────────────────
+// fest:<YYYY-MM-DD> = { nombre, nota } — la nota aclara si "se trabaja igual"
+async function setFeriado(fecha, meta) {
+  await store.setRow('fest:' + String(fecha), Object.assign({ fecha: String(fecha) }, meta || {}));
+}
+
+async function listFeriados() {
+  const filas = [];
+  for (const r of await store.listRows('fest:')) {
+    filas.push(Object.assign({ fecha: r.k.slice(5) }, r.value || {}));
+  }
+  return filas.sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+}
+
+async function removeFeriado(fecha) {
+  await store.removeRow('fest:' + String(fecha));
+}
+
+// ── Cola de correos (ntf:) — el mailer encola aca si no hay SMTP o fallo ───
+async function proximaNotificacionId() {
+  if (esPostgres) return String(await store.nextNumber('seq:ntf', 1));
+  let max = 0;
+  for (const r of await store.listRows('ntf:')) {
+    const x = /^ntf:(\d+)$/.exec(r.k);
+    if (x) max = Math.max(max, parseInt(x[1], 10));
+  }
+  return String(max + 1);
+}
+
+async function addNotificacion(meta) {
+  const id = await proximaNotificacionId();
+  await store.setRow('ntf:' + id, Object.assign({}, meta, { id: String(id) }));
+  return String(id);
+}
+
+async function listNotificaciones() {
+  const filas = [];
+  for (const r of await store.listRows('ntf:')) {
+    filas.push(Object.assign({}, r.value || {}));
+  }
+  return filas.sort((a, b) => String(a.creado || '').localeCompare(String(b.creado || '')));
+}
+
+async function saveNotificacion(id, meta) {
+  await store.setRow('ntf:' + String(id), Object.assign({}, meta, { id: String(id) }));
+}
+
+// ── Antiduplicado de avisos (rd:) ────────────────────────────────────────────
+// rd:<fecha|tipo|destino> = { enviado: ISO } — para que el cron diario no
+// mande dos veces el mismo recordatorio al mismo destino el mismo dia.
+async function avisoYaEnviado(clave) {
+  return !!(await store.getRow('rd:' + String(clave)));
+}
+
+async function marcarAvisoEnviado(clave) {
+  await store.setRow('rd:' + String(clave), { enviado: new Date().toISOString() });
+}
+
 async function saveTokens(list) {
   await store.setRow('tokens', list || []);
   if (!esPostgres && memoryDB) memoryDB.refreshTokens = list || [];
@@ -540,6 +639,19 @@ module.exports = {
   getRecuperacion,
   setRecuperacion,
   removeRecuperacion,
+  addEvento,
+  listEventos,
+  getEvento,
+  saveEvento,
+  removeEvento,
+  setFeriado,
+  listFeriados,
+  removeFeriado,
+  addNotificacion,
+  listNotificaciones,
+  saveNotificacion,
+  avisoYaEnviado,
+  marcarAvisoEnviado,
   seedData,
   getStorageInfo
 };

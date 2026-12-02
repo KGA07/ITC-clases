@@ -51,7 +51,20 @@ const config = {
   institucion: 'Informatic\u00ae Training Center',
   institucionTitulo: process.env.INSTITUCION_TITULO || 'Instituto T\u00e9cnico de Capacitaci\u00f3n',
   universidad: 'UdeMM Universidad de la Marina Mercante',
-  profesorCargo: process.env.PROFESOR_CARGO || 'Instructor'
+  profesorCargo: process.env.PROFESOR_CARGO || 'Instructor',
+
+  // Correo saliente (recordatorios del calendario, avisos de correccion).
+  // Con Gmail: SMTP_HOST=smtp.gmail.com, SMTP_PORT=465 y SMTP_PASS es una
+  // "contrasena de aplicacion" de la cuenta (2FA activado).
+  smtpHost: process.env.SMTP_HOST || '',
+  smtpPort: process.env.SMTP_PORT || '',
+  smtpUser: process.env.SMTP_USER || '',
+  smtpPass: process.env.SMTP_PASS || '',
+  smtpFrom: process.env.SMTP_FROM || '',
+  // correo por defecto del docente si el usuario no tiene email cargado
+  correoDocente: process.env.CORREO_DOCENTE || '',
+  // secreto del cron de recordatorios (Vercel lo llama por GET sin headers)
+  cronSecret: process.env.CRON_SECRET || 'dev-cron-secret'
 };
 
 if (isProduction && config.jwtSecret === 'dev-clases-secret-change-me') {

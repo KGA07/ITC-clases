@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calendario - ITC Aula Virtual</title>
+  <meta name="description" content="Calendario de cursada: días y horas, entregas, evaluaciones y feriados.">
+  <link rel="manifest" href="/manifest.json">
+  <meta name="theme-color" content="#0058FF">
+  <link rel="icon" type="image/png" href="/img/icon-48.png">
+  <link rel="icon" type="image/png" href="/img/icon-256.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
+  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="/config.js"></script>
+  <script src="/js/common.js"></script>
+  <style>
+    .cal-main { max-width: 900px; margin: 0 auto; padding-bottom: 40px; }
+    .cal-hero {
+      background: linear-gradient(135deg, var(--primary), #2563eb); color: #fff;
+      border-radius: var(--radius); padding: 20px 22px; margin: 18px 0 18px;
+    }
+    .cal-hero h1 { font-size: 1.35rem; margin-bottom: 4px; }
+    .cal-hero p { opacity: .85; font-size: .87rem; margin: 0; }
+    .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+    .cal-nav h2 { font-size: 1.05rem; margin: 0; text-transform: capitalize; }
+    .cal-nav .btn { min-width: 40px; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-dow { text-align: center; font-weight: 800; font-size: .72rem; text-transform: uppercase; color: var(--muted); padding: 4px 0; }
+    .cal-cell {
+      min-height: 76px; border: 1px solid var(--border); border-radius: 10px;
+      background: var(--card, #fff); padding: 5px 6px; overflow: hidden;
+    }
+    .cal-cell.out { opacity: .35; background: transparent; }
+    .cal-cell.hoy { border-color: var(--primary); border-width: 2px; }
+    .cal-cell.cursada { background: linear-gradient(180deg, rgba(0,88,255,.10), transparent); }
+    .cal-num { font-weight: 800; font-size: .8rem; }
+    .cal-item {
+      display: block; border-radius: 6px; padding: 1px 5px; margin-top: 3px;
+      font-size: .66rem; font-weight: 700; color: #fff; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; cursor: default;
+    }
+    .cal-item.entrega { background: #f59e0b; }
+    .cal-item.evaluacion { background: #ef4444; }
+    .cal-item.clase-especial { background: #0ea5e9; }
+    .cal-item.cierre { background: #8b5cf6; }
+    .cal-item.feriado { background: #64748b; }
+    .cal-leyenda { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 14px 0 0; font-size: .78rem; }
+    .cal-leyenda span { display: inline-flex; align-items: center; gap: 5px; }
+    .cal-chip { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+    .cal-lista { margin-top: 22px; }
+    .cal-lista h3 { font-size: 1rem; margin-bottom: 8px; }
+    .cal-fila {
+      display: flex; align-items: center; gap: 10px; padding: 9px 12px;
+      border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px; background: var(--card, #fff);
+    }
+    .cal-fila .fecha { font-weight: 800; font-size: .8rem; min-width: 92px; }
+    .cal-fila .titulo { flex: 1; font-size: .88rem; }
+    .cal-fila .nota { font-size: .78rem; color: var(--muted); }
+    .cal-cursada { margin-top: 18px; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--border); font-size: .87rem; }
+    @media (max-width: 640px) {
+      .cal-cell { min-height: 58px; }
+      .cal-item { font-size: .56rem; }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main" class="skip-link">Saltar al contenido</a>
+  <header class="topbar" id="topbar"></header>
+
+  <main class="container cal-main" id="main">
+    <section class="cal-hero">
+      <h1>Calendario de cursada</h1>
+      <p>D&iacute;as y horas de cursada, entregas, evaluaciones y feriados con su nota.</p>
+    </section>
+
+    <div class="cal-nav">
+      <button class="btn" id="calPrev" aria-label="Mes anterior">&#8592;</button>
+      <h2 id="calTitulo">Cargando&hellip;</h2>
+      <button class="btn" id="calNext" aria-label="Mes siguiente">&#8594;</button>
+    </div>
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-leyenda" id="calLeyenda"></div>
+    <div id="calCursada" class="cal-cursada"></div>
+
+    <section class="cal-lista">
+      <h3>Pr&oacute;ximos eventos</h3>
+      <div id="calProximos"></div>
+    </section>
+  </main>
+
+  <script src="/js/calendario.js"></script>
+</body>
+</html>
