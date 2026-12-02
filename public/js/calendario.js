@@ -179,6 +179,7 @@ async function _calInit() {
   pintarLeyenda();
   pintarCursada();
   pintarProximos();
+  gestionCargar();
   document.getElementById('calPrev').addEventListener('click', () => {
     _cal.m--; if (_cal.m < 0) { _cal.m = 11; _cal.y--; } pintar();
   });
@@ -188,3 +189,88 @@ async function _calInit() {
 }
 
 document.addEventListener('DOMContentLoaded', _calInit);
+
+// ─── Gestión (solo docente/admin): eventos + feriados desde la pantalla ──────
+async function gestionCargar() {
+  if (!_cal.esDocente) return;
+  const sec = document.getElementById('calGestion');
+  sec.classList.remove('hidden');
+  // cursos para el selector: los del panel del docente
+  const sel = document.getElementById('gfCurso');
+  if (!sel.options.length) {
+    try {
+      const cat = await apiFetch('/catalogo');
+      for (const c of cat.capacitaciones || []) {
+        const o = document.createElement('option');
+        o.value = c.id; o.textContent = c.nombre || c.id;
+        sel.appendChild(o);
+      }
+    } catch (e) { /* vista previa sin catalogo: queda el select vacio */ }
+  }
+  pintarGestionLista();
+}
+
+function pintarGestionLista() {
+  const cont = document.getElementById('gfLista');
+  const filas = [];
+  for (const ev of _cal.eventos) {
+    filas.push('<div class="gf-item"><span class="fecha">' + esc(ev.fecha) + '</span>' +
+      '<span><b>' + esc(NOMBRES_FERIADO[ev.tipo] || ev.tipo) + ':</b> ' + esc(ev.titulo) + '</span>' +
+      '<button class="btn btn-ghost btn-sm" data-del-ev="' + esc(ev.id) + '" data-curso="' + esc(ev.cursoId) + '" type="button">Borrar</button></div>');
+  }
+  for (const f of _cal.feriados) {
+    filas.push('<div class="gf-item"><span class="fecha">' + esc(f.fecha) + '</span>' +
+      '<span><b>Feriado:</b> ' + esc(f.nombre) + (f.nota ? ' <span class="nota">\u2014 ' + esc(f.nota) + '</span>' : '') + '</span>' +
+      '<button class="btn btn-ghost btn-sm" data-del-fe="' + esc(f.fecha) + '" type="button">Borrar</button></div>');
+  }
+  cont.innerHTML = filas.length ? filas.join('') : '<div class="gf-item">Todav&iacute;a no hay eventos ni feriados cargados.</div>';
+  cont.querySelectorAll('[data-del-ev]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('\u00BFBorrar este evento?')) return;
+    try {
+      await apiFetch('/prof/eventos/' + b.dataset.delEv + '?cursoId=' + encodeURIComponent(b.dataset.curso), { method: 'DELETE' });
+      await cargar(); pintar(); pintarProximos(); pintarGestionLista();
+      toast('Evento borrado.');
+    } catch (e) { toast('No se pudo borrar: ' + e.message); }
+  }));
+  cont.querySelectorAll('[data-del-fe]').forEach((b) => b.addEventListener('click', async () => {
+    if (!confirm('\u00BFBorrar este feriado?')) return;
+    try {
+      await apiFetch('/prof/feriados/' + b.dataset.delFe, { method: 'DELETE' });
+      await cargar(); pintar(); pintarProximos(); pintarGestionLista();
+      toast('Feriado borrado.');
+    } catch (e) { toast('No se pudo borrar: ' + e.message); }
+  }));
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('gfCrear').addEventListener('click', async () => {
+    const body = {
+      cursoId: document.getElementById('gfCurso').value,
+      tipo: document.getElementById('gfTipo').value,
+      fecha: document.getElementById('gfFecha').value,
+      titulo: document.getElementById('gfTitulo').value
+    };
+    if (!body.cursoId || !body.fecha || !body.titulo) { toast('Complet\u00e1 curso, fecha y t\u00edtulo.'); return; }
+    try {
+      await apiFetch('/prof/eventos', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      document.getElementById('gfTitulo').value = '';
+      await cargar(); pintar(); pintarProximos(); pintarGestionLista();
+      toast('Evento agregado al calendario.');
+    } catch (e) { toast('No se pudo crear: ' + e.message); }
+  });
+  document.getElementById('gfCrearF').addEventListener('click', async () => {
+    const body = {
+      fecha: document.getElementById('gfFechaf').value,
+      nombre: document.getElementById('gfNombre').value,
+      nota: document.getElementById('gfNota').value
+    };
+    if (!body.fecha) { toast('Eleg\u00ed la fecha del feriado.'); return; }
+    try {
+      await apiFetch('/prof/feriados', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      document.getElementById('gfNombre').value = ''; document.getElementById('gfNota').value = '';
+      await cargar(); pintar(); pintarProximos(); pintarGestionLista();
+      toast('Feriado guardado.');
+    } catch (e) { toast('No se pudo guardar: ' + e.message); }
+  });
+});
+

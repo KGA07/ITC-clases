@@ -59,9 +59,18 @@
     .cal-fila .titulo { flex: 1; font-size: .88rem; }
     .cal-fila .nota { font-size: .78rem; color: var(--muted); }
     .cal-cursada { margin-top: 18px; padding: 12px 16px; border-radius: 10px; border: 1px dashed var(--border); font-size: .87rem; }
+    .cal-form { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: var(--card, #fff); }
+    .cal-form b { display: block; margin-bottom: 8px; font-size: .88rem; }
+    .cal-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .cal-form-grid input, .cal-form-grid select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: inherit; font-size: .85rem; }
+    .cal-form-grid button { grid-column: 1 / -1; }
+    .gf-item { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 5px; font-size: .84rem; background: var(--card, #fff); }
+    .gf-item .fecha { font-weight: 800; min-width: 88px; font-size: .78rem; }
+    .gf-item button { margin-left: auto; }
     @media (max-width: 640px) {
       .cal-cell { min-height: 58px; }
       .cal-item { font-size: .56rem; }
+      .cal-form-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -87,6 +96,35 @@
     <section class="cal-lista">
       <h3>Pr&oacute;ximos eventos</h3>
       <div id="calProximos"></div>
+    </section>
+
+    <section id="calGestion" class="cal-lista hidden">
+      <h3>Gesti&oacute;n del calendario (docente)</h3>
+      <div class="cal-form">
+        <b>Nuevo evento</b>
+        <div class="cal-form-grid">
+          <select id="gfTipo">
+            <option value="evaluacion">Evaluaci&oacute;n</option>
+            <option value="entrega">Entrega</option>
+            <option value="clase-especial">Clase especial</option>
+            <option value="cierre">Cierre de cursada</option>
+          </select>
+          <input id="gfFecha" type="date" aria-label="Fecha del evento">
+          <input id="gfTitulo" type="text" maxlength="120" placeholder="T&iacute;tulo (ej: Parcial m&oacute;dulo 1)" aria-label="T&iacute;tulo">
+          <select id="gfCurso" aria-label="Curso"></select>
+          <button class="btn btn-sm" id="gfCrear" type="button">Agregar evento</button>
+        </div>
+      </div>
+      <div class="cal-form">
+        <b>Feriado (con nota)</b>
+        <div class="cal-form-grid">
+          <input id="gfFechaf" type="date" aria-label="Fecha del feriado">
+          <input id="gfNombre" type="text" maxlength="120" placeholder="Nombre (ej: Feriado nacional)" aria-label="Nombre del feriado">
+          <input id="gfNota" type="text" maxlength="300" placeholder="Nota (ej: se trabaja igual con tarea)" aria-label="Nota del feriado">
+          <button class="btn btn-sm" id="gfCrearF" type="button">Guardar feriado</button>
+        </div>
+      </div>
+      <div id="gfLista"></div>
     </section>
   </main>
 
