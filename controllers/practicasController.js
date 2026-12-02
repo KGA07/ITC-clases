@@ -173,4 +173,19 @@ async function borrar(req, res) {
   return res.json({ ok: true });
 }
 
-module.exports = { subir, listar, archivo, borrar };
+// Marca/desmarca una practica como CLAVE (M2 semaforo): si vence sin que el
+// alumno la entregue, sale ROJO en el semaforo (las demas vencidas salen
+// amarillo). body: { clave: true|false }
+async function marcarClave(req, res) {
+  const id = String(req.params.id || '');
+  const practica = await db.getPractica(id);
+  if (!practica) return res.status(404).json({ error: 'Practica no encontrada.' });
+  if (req.user.tipo === 'profesor' && String(practica.subidoPor) !== String(req.user.id)) {
+    return res.status(403).json({ error: 'Solo quien subio la practica puede marcarla clave.' });
+  }
+  const clave = !!(req.body && req.body.clave);
+  const nueva = await db.updatePractica(id, { clave });
+  return res.json({ ok: true, practica: { id, clave: !!nueva.clave } });
+}
+
+module.exports = { subir, listar, archivo, borrar, marcarClave };

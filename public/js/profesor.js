@@ -68,6 +68,7 @@ async function cargar(cursoId = '') {
     renderAsistenciaSelect();
     llenarSelectPracticas();
     cargarPracticas();
+    cargarSemaforo();
   } catch (e) {
     toast(e.message);
     document.getElementById('pLoading').classList.add('hidden');
@@ -144,6 +145,24 @@ function renderGeneral() {
 }
 
 // ── Mis Alumnos ────────────────────────────────────────────────────────────
+// ─── Semaforo de estado y alertas tempranas (M2) ─────────────────────────────
+// Colores por alumno con el motivo, para contactar antes de que abandone:
+// rojo = mas de 10 dias sin ingresar o practica CLAVE vencida sin entregar;
+// amarillo = 5-10 dias sin entrar, practica vencida o ausente en la ultima
+// clase; verde = sin disparadores. Las reglas completas las calcula el server.
+const SEMAFORO_COLORES = { rojo: '#ef4444', amarillo: '#f59e0b', verde: '#22c55e' };
+
+async function cargarSemaforo() {
+  try {
+    const res = await apiFetch('/prof/semaforo');
+    if (!res.ok) return;
+    const data = await res.json();
+    estado.semaforoMap = {};
+    for (const s of data.semaforo || []) estado.semaforoMap[String(s.alumnoId)] = s;
+    renderAlumnos(); // repinta con los puntos de color
+  } catch (e) { /* el semaforo es un extra: si falla, no molesta */ }
+}
+
 function renderAlumnos() {
   const caja = document.getElementById('pListaAlumnos');
   document.getElementById('pSubAlumnos').textContent = `${estado.alumnos.length} ${estado.alumnos.length === 1 ? 'alumno' : 'alumnos'} de tus cursos · entrada con usuario y contraseña en itc-clases.vercel.app`;
@@ -153,11 +172,13 @@ function renderAlumnos() {
     return;
   }
   estado.alumnos.forEach((a) => {
+    const sem = (estado.semaforoMap || {})[String(a.id)];
+    const punto = sem ? `<span class="p-semaforo-dot" style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${SEMAFORO_COLORES[sem.color] || '#22c55e'};margin-right:6px;flex-shrink:0" title="Semaforo: ${esc(sem.color)}${sem.motivos && sem.motivos.length ? ' — ' + esc(sem.motivos.join(' | ')) : ''}"></span>` : '';
     const div = document.createElement('div');
     div.className = 'p-alumno';
     div.innerHTML =
       `<span class="p-avatar">${esc(initials(a.nombre_completo))}</span>` +
-      `<div class="p-alumno-info"><b>${esc(a.nombre_completo)}</b><small>${esc(a.usuario)}${a.horario ? ' · ' + esc(a.horario) : ''}${a.email ? '<br>' + esc(a.email) : ''}</small><small>${(a.permisos || []).length} ${(a.permisos || []).length === 1 ? 'material' : 'materiales'} · 🎟 ${Math.max(0, (a.cuposTotal || 2) - (a.cuposUsados || 0))}/${a.cuposTotal === undefined ? 2 : a.cuposTotal} cupos · ${esc(etiquetaCursosProf(a))}</small></div>`;
+      `<div class="p-alumno-info"><b>${punto}${esc(a.nombre_completo)}</b><small>${esc(a.usuario)}${a.horario ? ' · ' + esc(a.horario) : ''}${a.email ? '<br>' + esc(a.email) : ''}</small><small>${(a.permisos || []).length} ${(a.permisos || []).length === 1 ? 'material' : 'materiales'} · 🎟 ${Math.max(0, (a.cuposTotal || 2) - (a.cuposUsados || 0))}/${a.cuposTotal === undefined ? 2 : a.cuposTotal} cupos · ${esc(etiquetaCursosProf(a))}</small></div>`;
     const acciones = document.createElement('div');
     acciones.className = 'p-alumno-acciones';
     const btnEdit = document.createElement('button');
@@ -617,6 +638,15 @@ function renderPracticas() {
     bajo.className = 'btn btn-ghost btn-sm';
     bajo.textContent = '⬇ Descargar';
     bajo.href = url + '&dl=1';
+    // marca/desmarca como practica CLAVE (semaforo M2): si vence sin entregar, rojo
+    const btnClave = document.createElement('button');
+    btnClave.type = 'button';
+    btnClave.className = 'btn btn-ghost btn-sm';
+    btnClave.textContent = p.clave ? '🔑 Clave' : '🥈 Normal';
+    btnClave.title = p.clave
+      ? 'Es una práctica CLAVE: si vence sin entregar sale ROJO en el semáforo. Clic para pasarla a normal.'
+      : 'Marcar como práctica CLAVE: si vence sin entregar sale ROJO en el semáforo.';
+    btnClave.addEventListener('click', () => alternarClave(p));
     const borrar = document.createElement('button');
     borrar.type = 'button';
     borrar.className = 'btn btn-ghost btn-sm';
@@ -625,6 +655,7 @@ function renderPracticas() {
     borrar.addEventListener('click', () => borrarPractica(p));
     acciones.appendChild(ver);
     acciones.appendChild(bajo);
+    acciones.appendChild(btnClave);
     acciones.appendChild(borrar);
     fila.appendChild(acciones);
     caja.appendChild(fila);
@@ -670,6 +701,18 @@ async function borrarPractica(p) {
   const res = await apiFetch(`/prof/practicas/${encodeURIComponent(p.id)}`, { method: 'DELETE' });
   if (!res.ok) return toast((await res.json().catch(() => ({}))).error || 'No se pudo borrar.');
   toast('Práctica borrada');
+  cargarPracticas();
+}
+
+// marca o desmarca la practica como CLAVE (semaforo M2)
+async function alternarClave(p) {
+  const res = await apiFetch(`/prof/practicas/${encodeURIComponent(p.id)}/clave`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ clave: !p.clave })
+  });
+  if (!res.ok) return toast((await res.json().catch(() => ({}))).error || 'No se pudo marcar.');
+  toast(p.clave ? 'Paso a práctica normal (amarillo si vence).' : 'Marcada como CLAVE (rojo si vence sin entregar).');
   cargarPracticas();
 }
 

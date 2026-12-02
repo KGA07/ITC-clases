@@ -10,6 +10,17 @@ const DB_FILE = path.join(__dirname, '..', 'db.json');
 // se degrada a memoria (el catálogo es estático; solo hay un profesor).
 const memoryDoc = { doc: null };
 
+// Cola de escrituras: serializa save/setRow/removeRow para que dos requests
+// concurrentes no se pidan el mismo db.json.tmp (ENOENT en el rename). Sin
+// esto, el registro de ultimo ingreso (last:) que escribe en cada login
+// podia pisar un guardado de otro endpoint en plena carrera.
+let colaEscritura = Promise.resolve();
+function encolar(fn) {
+  const p = colaEscritura.then(fn);
+  colaEscritura = p.catch(() => {});
+  return p;
+}
+
 const jsonStore = {
   name: 'json',
   async load() {
@@ -23,6 +34,9 @@ const jsonStore = {
     }
   },
   async save(doc) {
+    return encolar(() => this._saveDirecto(doc));
+  },
+  async _saveDirecto(doc) {
     // Mantener una copia en memoria para el proceso actual (serverless).
     memoryDoc.doc = doc;
     try {
@@ -47,15 +61,19 @@ const jsonStore = {
     return ent === undefined ? null : ent;
   },
   async setRow(k, value) {
-    const doc = (await this.load()) || seedDocVacio();
-    filaADoc(doc, k, value);
-    await this.save(doc);
+    return encolar(async () => {
+      const doc = (await this.load()) || seedDocVacio();
+      filaADoc(doc, k, value);
+      await this._saveDirecto(doc);
+    });
   },
   async removeRow(k) {
-    const doc = await this.load();
-    if (!doc) return;
-    filaADoc(doc, k, undefined); // undefined = borrar
-    await this.save(doc);
+    return encolar(async () => {
+      const doc = await this.load();
+      if (!doc) return;
+      filaADoc(doc, k, undefined); // undefined = borrar
+      await this._saveDirecto(doc);
+    });
   },
   async listRows(prefix) {
     const doc = await this.load();
@@ -122,6 +140,9 @@ function filaDesdeDoc(doc, k) {
     // antiduplicado de avisos: rd:<fecha|tipo|destino> en doc.avisoEnviados
     case k.startsWith('rd:'):
       return (doc.avisoEnviados || {})[entidadRaw];
+    // ultimo ingreso (semaforo): last:<userId> en doc.ingresos
+    case k.startsWith('last:'):
+      return (doc.ingresos || {})[entidadRaw];
     default: return undefined;
   }
 }
@@ -203,6 +224,12 @@ function filaADoc(doc, k, value) {
     else doc.avisoEnviados[entidadRaw] = value;
     return;
   }
+  if (k.startsWith('last:')) {
+    doc.ingresos = doc.ingresos || {};
+    if (value === undefined) delete doc.ingresos[entidadRaw];
+    else doc.ingresos[entidadRaw] = value;
+    return;
+  }
 }
 
 function filasDSDeDoc(doc) {
@@ -221,12 +248,13 @@ function filasDSDeDoc(doc) {
   for (const [k, v] of Object.entries(doc.feriados || {})) out.push({ k: 'fest:' + k, value: v });
   for (const [k, v] of Object.entries(doc.notificaciones || {})) out.push({ k: 'ntf:' + k, value: v });
   for (const [k, v] of Object.entries(doc.avisoEnviados || {})) out.push({ k: 'rd:' + k, value: v });
+  for (const [k, v] of Object.entries(doc.ingresos || {})) out.push({ k: 'last:' + k, value: v });
   if (doc.refreshTokens) out.push({ k: 'tokens', value: doc.refreshTokens });
   return out;
 }
 
 function seedDocVacio() {
-  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, recuperaciones: {}, eventos: {}, feriados: {}, notificaciones: {}, avisoEnviados: {}, refreshTokens: [] };
+  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, recuperaciones: {}, eventos: {}, feriados: {}, notificaciones: {}, avisoEnviados: {}, ingresos: {}, refreshTokens: [] };
 }
 
 // ── Almacén en Postgres (producción / Vercel) ────────────────────────────────

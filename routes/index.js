@@ -57,6 +57,11 @@ router.put('/prof/asistencia', apiLimiter, auth, profAuth, aulaCtrl.asistencia);
 router.post('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.subir);
 router.get('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.listar);
 router.delete('/prof/practicas/:id', apiLimiter, auth, profAuth, practicasCtrl.borrar);
+router.put('/prof/practicas/:id/clave', apiLimiter, auth, profAuth, practicasCtrl.marcarClave);
+
+// ─── Semaforo de estado y alertas tempranas (M2) ─────────────────────────────
+const semCtrl = require('../controllers/semaforoController');
+router.get('/prof/semaforo', apiLimiter, auth, profAuth, semCtrl.listar);
 router.get('/practicas/:id/file', apiLimiter, auth, practicasCtrl.archivo);
 
 // ── Entregas de trabajos: el alumno entrega, el docente corrige ─────────────

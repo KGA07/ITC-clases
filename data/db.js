@@ -381,6 +381,22 @@ async function getPractica(id) {
   return null;
 }
 
+// actualiza campos de una practica (solo meta, no el contenido base64)
+// devuelve la practica actualizada o null si no existe
+async function updatePractica(id, patch) {
+  for (const r of await store.listRows('p:')) {
+    const v = r.value || {};
+    if (String(v.id) !== String(id)) continue;
+    const nueva = Object.assign({}, v, patch);
+    await store.setRow(r.k, nueva);
+    if (!esPostgres && memoryDB) {
+      if (memoryDB.practicas) memoryDB.practicas[r.k] = nueva;
+    }
+    return nueva;
+  }
+  return null;
+}
+
 async function getPracticaData(id) {
   const fila = await store.getRow('pd:' + String(id));
   return (fila && fila.d) || '';
@@ -582,6 +598,18 @@ async function marcarAvisoEnviado(clave) {
   await store.setRow('rd:' + String(clave), { enviado: new Date().toISOString() });
 }
 
+// ── Ultimo ingreso al aula (M2 semaforo) ─────────────────────────────────────
+// last:<userId> = { ts } — lo escribe middleware/auth con acelerador: solo
+// una escritura cada 12 h por usuario, sin costo para la base.
+async function getLastIngreso(userId) {
+  const r = await store.getRow('last:' + String(userId));
+  return r && r.ts ? r.ts : null;
+}
+
+async function setLastIngreso(userId, fecha) {
+  await store.setRow('last:' + String(userId), { ts: fecha || new Date().toISOString() });
+}
+
 async function saveTokens(list) {
   await store.setRow('tokens', list || []);
   if (!esPostgres && memoryDB) memoryDB.refreshTokens = list || [];
@@ -627,6 +655,7 @@ module.exports = {
   addPractica,
   listPracticas,
   getPractica,
+  updatePractica,
   getPracticaData,
   removePractica,
   addEntrega,
@@ -652,6 +681,8 @@ module.exports = {
   saveNotificacion,
   avisoYaEnviado,
   marcarAvisoEnviado,
+  getLastIngreso,
+  setLastIngreso,
   seedData,
   getStorageInfo
 };
