@@ -383,6 +383,67 @@ async function removePractica(id) {
   }
 }
 
+// ── Entregas de trabajos del alumno ────────────────────────────────────────
+// et:<claseId|id> = metadata liviana { id, claseId, alumnoId, tipo, ... }
+// ed:<id>         = contenido del archivo en base64 { d } (solo si es archivo)
+// Misma disciplina que practicas: el listado nunca devuelve contenido.
+async function proximaEntregaId() {
+  if (esPostgres) return String(await store.nextNumber('seq:entregas', 1));
+  let max = 0;
+  for (const r of await store.listRows('ed:')) {
+    const x = /^ed:(\d+)$/.exec(r.k);
+    if (x) max = Math.max(max, parseInt(x[1], 10));
+  }
+  return String(max + 1);
+}
+
+async function addEntrega(claseId, meta, dataB64) {
+  const id = await proximaEntregaId();
+  await store.setRow('et:' + claseId + '|' + id, Object.assign({}, meta, { id: String(id), claseId }));
+  if (dataB64) await store.setRow('ed:' + id, { d: String(dataB64) });
+  return String(id);
+}
+
+async function listEntregas() {
+  const filas = [];
+  for (const r of await store.listRows('et:')) {
+    const k = r.k.slice(3);
+    const i = k.indexOf('|');
+    filas.push(Object.assign({ claseId: i >= 0 ? k.slice(0, i) : k }, r.value || {}));
+  }
+  return filas;
+}
+
+async function getEntrega(id) {
+  for (const e of await listEntregas()) {
+    if (String(e.id) === String(id)) return e;
+  }
+  return null;
+}
+
+async function getEntregaData(id) {
+  const fila = await store.getRow('ed:' + String(id));
+  return (fila && fila.d) || '';
+}
+
+// correccion / cambios de estado: reescribe la metadata completa (fila chica)
+async function saveEntrega(id, meta) {
+  for (const r of await store.listRows('et:')) {
+    if (String((r.value && r.value.id) || '') === String(id)) {
+      await store.setRow(r.k, Object.assign({}, meta));
+      return true;
+    }
+  }
+  return false;
+}
+
+async function removeEntrega(id) {
+  await store.removeRow('ed:' + String(id));
+  for (const r of await store.listRows('et:')) {
+    if (String((r.value && r.value.id) || '') === String(id)) await store.removeRow(r.k);
+  }
+}
+
 async function saveTokens(list) {
   await store.setRow('tokens', list || []);
   if (!esPostgres && memoryDB) memoryDB.refreshTokens = list || [];
@@ -430,6 +491,12 @@ module.exports = {
   getPractica,
   getPracticaData,
   removePractica,
+  addEntrega,
+  listEntregas,
+  getEntrega,
+  getEntregaData,
+  saveEntrega,
+  removeEntrega,
   seedData,
   getStorageInfo
 };

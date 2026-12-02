@@ -12,6 +12,7 @@ const alumnosCtrl = require('../controllers/alumnoController');
 const docentesCtrl = require('../controllers/docenteController');
 const aulaCtrl = require('../controllers/aulaController');
 const practicasCtrl = require('../controllers/practicasController');
+const entregasCtrl = require('../controllers/entregasController');
 
 const router = Router();
 
@@ -55,6 +56,14 @@ router.post('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.subir);
 router.get('/prof/practicas', apiLimiter, auth, profAuth, practicasCtrl.listar);
 router.delete('/prof/practicas/:id', apiLimiter, auth, profAuth, practicasCtrl.borrar);
 router.get('/practicas/:id/file', apiLimiter, auth, practicasCtrl.archivo);
+
+// ── Entregas de trabajos: el alumno entrega, el docente corrige ─────────────
+router.post('/alumno/entregas', apiLimiter, auth, alumnoAuth, entregasCtrl.entregar);
+router.get('/alumno/entregas', apiLimiter, auth, alumnoAuth, entregasCtrl.mias);
+router.get('/prof/entregas', apiLimiter, auth, profAuth, entregasCtrl.listarDocente);
+router.put('/prof/entregas/:id', apiLimiter, auth, profAuth, entregasCtrl.corregir);
+router.delete('/prof/entregas/:id', apiLimiter, auth, profAuth, entregasCtrl.borrar);
+router.get('/entregas/:id/file', apiLimiter, auth, entregasCtrl.archivo);
 
 function alumnoAuth(req, res, next) {
   if (!req.user || req.user.tipo !== 'alumno') return res.status(403).json({ error: 'Solo alumnos' });

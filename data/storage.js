@@ -104,6 +104,9 @@ function filaDesdeDoc(doc, k) {
     // practicas del docente: claves p:<claseId|id> y pd:<id> en doc.practicas
     case k.startsWith('p:') || k.startsWith('pd:'):
       return (doc.practicas || {})[k];
+    // entregas del alumno: claves et:<claseId|id> y ed:<id> en doc.entregas
+    case k.startsWith('et:') || k.startsWith('ed:'):
+      return (doc.entregas || {})[k];
     default: return undefined;
   }
 }
@@ -150,6 +153,12 @@ function filaADoc(doc, k, value) {
     else doc.practicas[k] = value;
     return;
   }
+  if (k.startsWith('et:') || k.startsWith('ed:')) {
+    doc.entregas = doc.entregas || {};
+    if (value === undefined) delete doc.entregas[k];
+    else doc.entregas[k] = value;
+    return;
+  }
 }
 
 function filasDSDeDoc(doc) {
@@ -162,12 +171,13 @@ function filasDSDeDoc(doc) {
     for (const [alumnoId, v] of Object.entries(alumnosMap || {})) out.push({ k: 'as:' + claseId + '|' + alumnoId, value: v });
   }
   for (const [k, v] of Object.entries(doc.practicas || {})) out.push({ k, value: v });
+  for (const [k, v] of Object.entries(doc.entregas || {})) out.push({ k, value: v });
   if (doc.refreshTokens) out.push({ k: 'tokens', value: doc.refreshTokens });
   return out;
 }
 
 function seedDocVacio() {
-  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, refreshTokens: [] };
+  return { users: [], alumnos: [], habilitaciones: {}, asistencia: {}, vistas: {}, practicas: {}, entregas: {}, refreshTokens: [] };
 }
 
 // ── Almacén en Postgres (producción / Vercel) ────────────────────────────────

@@ -289,6 +289,12 @@ async function catalogoAlumno(req, res) {
   const c = getCatalog();
   // practicas subidas por los docentes (de todas sus clases, para el mapa)
   const practicas = await practicasPorClase();
+  // entregas de ESTE alumno (para el mapa por clase)
+  const entregasPorClase = {};
+  for (const e of await db.listEntregas()) {
+    if (String(e.alumnoId) !== String(ctx.alumno.id)) continue;
+    (entregasPorClase[String(e.claseId)] = entregasPorClase[String(e.claseId)] || []).push(e);
+  }
   // un bloque por cada curso asignado, con las clases visibles de ese curso.
   // En la misma respuesta van los archivos permitidos de cada clase: así el
   // aula carga con 1 solo pedido (antes era 1 pedido por clase).
@@ -307,6 +313,10 @@ async function catalogoAlumno(req, res) {
         clases++; materiales += (cl.archivos || []).length;
         // practicas del docente visibles en esta clase (metadata liviana)
         cl.practicas = practicas[String(cl.id)] || [];
+        // entregas del propio alumno en esta clase (metadata liviana)
+        const mias = (entregasPorClase[String(cl.id)] || [])
+          .sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')));
+        cl.entregas = mias;
       }
       vista.totalClases = clases;
       vista.totalMateriales = materiales;
@@ -344,8 +354,13 @@ async function claseAlumno(req, res) {
   }
   const archivos = (clase.archivos || []).filter((f) => ctx.set.has(f.fid));
   const practicasDeLaClase = (await practicasPorClase())[String(clase.id)] || [];
+  // entregas de ESTE alumno en esta clase (metadata liviana): el aula las
+  // muestra con el estado de correccion sin un pedido extra
+  const miasEnClase = (await db.listEntregas())
+    .filter((e) => String(e.alumnoId) === String(ctx.alumno.id) && String(e.claseId) === String(clase.id))
+    .sort((a, b) => String(b.creado || '').localeCompare(String(a.creado || '')));
   const curso = c.cursoIndex.get(clase.cursoId);
-  res.json({ curso: curso ? curso.nombre : '', modulo: clase.modulo, clase: { ...clase, archivos, practicas: practicasDeLaClase } });
+  res.json({ curso: curso ? curso.nombre : '', modulo: clase.modulo, clase: { ...clase, archivos, practicas: practicasDeLaClase, entregas: miasEnClase } });
 }
 
 

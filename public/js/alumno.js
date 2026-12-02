@@ -200,6 +200,226 @@ function renderPracticasDeClase(det, cl) {
   });
 }
 
+/* ── Entregas de trabajos: estado + formulario (M1) ─────────────────────
+   El alumno entrega un archivo (hasta 6 MB) o un enlace en la clase; el
+   docente corrige desde su panel y aca aparece el estado y la devolucion. */
+const MAX_ENTREGA_MB = 6;
+
+function archivoABase64(file) {
+  return new Promise((ok, no) => {
+    const r = new FileReader();
+    r.onload = () => ok(String(r.result).split(',')[1] || '');
+    r.onerror = no;
+    r.readAsDataURL(file);
+  });
+}
+
+function accionesEntrega(e) {
+  const wrap = document.createElement('div');
+  wrap.className = 'acciones';
+  if (e.tipo === 'enlace') {
+    const a = document.createElement('a');
+    a.className = 'btn btn-primary btn-sm';
+    a.textContent = '🔗 Abrir enlace';
+    a.href = e.enlace || '#';
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    wrap.appendChild(a);
+    return wrap;
+  }
+  const ext = (String(e.nombre || '').match(/\.[a-z0-9]+$/i) || [''])[0].toLowerCase();
+  const alNavegador = ['.html', '.htm', '.pdf', '.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.txt'].includes(ext);
+  const url = `/api/entregas/${encodeURIComponent(e.id)}/file?t=${encodeURIComponent(getToken())}`;
+  if (alNavegador) {
+    const ver = document.createElement('a');
+    ver.className = 'btn btn-primary btn-sm';
+    ver.textContent = '👁 Ver';
+    ver.title = 'Abrir tu entrega';
+    ver.href = url;
+    ver.target = '_blank';
+    ver.rel = 'noopener noreferrer';
+    wrap.appendChild(ver);
+  }
+  const bajo = document.createElement('a');
+  bajo.className = 'btn btn-ghost btn-sm';
+  bajo.textContent = '⬇ Descargar';
+  bajo.href = url + '&dl=1';
+  wrap.appendChild(bajo);
+  return wrap;
+}
+
+function filaEntrega(e) {
+  const fila = document.createElement('div');
+  fila.className = 'alumno-archivo';
+  const esLink = e.tipo === 'enlace';
+  const estado = e.estado === 'corregida'
+    ? `✅ Corregida${e.nota !== null && e.nota !== undefined ? ` · nota ${e.nota}/10` : ''}`
+    : '⏳ Entregada — esperando corrección';
+  const fecha = e.creado ? new Date(e.creado).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' }) : '';
+  fila.innerHTML =
+    `<span class="f-emoji" aria-hidden="true">${esLink ? '🔗' : '📤'}</span>` +
+    `<span class="info"><b>${esc(esLink ? 'Trabajo por enlace' : e.nombre)}</b>` +
+    `<small>${estado}${fecha ? ' · ' + fecha : ''}${e.practicaNombre ? ' · responde a: ' + esc(e.practicaNombre) : ''}</small>` +
+    (e.devolucion ? `<small class="f-desc">💬 ${esc(e.devolucion)}</small>` : '') +
+    `</span>`;
+  fila.appendChild(accionesEntrega(e));
+  return fila;
+}
+
+function formEntrega(cl, caja) {
+  const box = document.createElement('div');
+  box.className = 'alumno-archivo';
+  const mias = cl.entregas || [];
+  box.innerHTML =
+    `<span class="f-emoji" aria-hidden="true">➕</span>` +
+    `<span class="info"><b>${mias.length ? 'Entregar otra versión' : 'Entregar un trabajo'}</b>` +
+    `<small>Archivo de hasta ${MAX_ENTREGA_MB} MB (te avisa antes si pesa más) o un enlace (Drive, Canva, video...).</small></span>`;
+
+  const form = document.createElement('form');
+  form.className = 'form-entrega';
+  form.style.cssText = 'display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px';
+
+  const selPrac = document.createElement('select');
+  selPrac.style.cssText = 'font-size:13px;padding:6px;border-radius:8px;border:1px solid rgba(128,128,128,.35);background:rgba(0,0,0,.03)';
+  selPrac.innerHTML = '<option value="">— No responde a una práctica del docente —</option>';
+  (cl.practicas || []).forEach((p) => {
+    const op = document.createElement('option');
+    op.value = p.id;
+    op.textContent = 'Responde a: ' + p.nombre + (p.fechaLimite ? ' (vence ' + p.fechaLimite + ')' : '');
+    selPrac.appendChild(op);
+  });
+  form.appendChild(selPrac);
+
+  const selTipo = document.createElement('select');
+  selTipo.style.cssText = selPrac.style.cssText;
+  selTipo.innerHTML = '<option value="archivo">📄 Entregar un archivo</option><option value="enlace">🔗 Entregar un enlace</option>';
+  form.appendChild(selTipo);
+
+  const filaFile = document.createElement('div');
+  filaFile.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap';
+  const inFile = document.createElement('input');
+  inFile.type = 'file';
+  inFile.style.cssText = 'font-size:13px;max-width:280px';
+  const infoFile = document.createElement('small');
+  infoFile.style.color = 'var(--text-soft)';
+  filaFile.appendChild(inFile);
+  filaFile.appendChild(infoFile);
+  form.appendChild(filaFile);
+
+  const filaLink = document.createElement('div');
+  filaLink.style.display = 'none';
+  const inLink = document.createElement('input');
+  inLink.type = 'url';
+  inLink.placeholder = 'https://... (link del trabajo compartido)';
+  inLink.style.cssText = 'font-size:13px;padding:6px;border-radius:8px;border:1px solid rgba(128,128,128,.35);width:100%';
+  filaLink.appendChild(inLink);
+  form.appendChild(filaLink);
+
+  const msg = document.createElement('small');
+  msg.style.color = 'var(--text-soft)';
+  form.appendChild(msg);
+
+  const btn = document.createElement('button');
+  btn.type = 'submit';
+  btn.className = 'btn btn-primary btn-sm';
+  btn.textContent = '📤 Enviar entrega';
+  form.appendChild(btn);
+
+  inFile.addEventListener('change', () => {
+    const f = inFile.files && inFile.files[0];
+    if (!f) { infoFile.textContent = ''; return; }
+    const mb = f.size / (1024 * 1024);
+    // advertencia pedida por el docente: entender el peso ANTES de subir
+    if (mb > MAX_ENTREGA_MB) {
+      infoFile.style.color = '#c0392b';
+      infoFile.textContent = `Pesa ${mb.toFixed(1)} MB: supera el límite de ${MAX_ENTREGA_MB} MB. Comprimilo o mandá un enlace.`;
+    } else {
+      infoFile.style.color = 'var(--text-soft)';
+      infoFile.textContent = `Pesa ${mb.toFixed(1)} MB de ${MAX_ENTREGA_MB} MB permitidos ✓`;
+    }
+  });
+
+  selTipo.addEventListener('change', () => {
+    const esLink = selTipo.value === 'enlace';
+    filaFile.style.display = esLink ? 'none' : 'flex';
+    filaLink.style.display = esLink ? 'block' : 'none';
+  });
+
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const practicaId = selPrac.value || undefined;
+    msg.style.color = 'var(--text-soft)';
+    msg.textContent = 'Subiendo...';
+    try {
+      let body;
+      if (selTipo.value === 'enlace') {
+        if (!inLink.value.trim()) { msg.textContent = 'Pegá el enlace primero.'; return; }
+        body = { claseId: cl.id, tipo: 'enlace', enlace: inLink.value.trim(), practicaId };
+      } else {
+        const f = inFile.files && inFile.files[0];
+        if (!f) { msg.textContent = 'Elegí un archivo primero.'; return; }
+        const mb = f.size / (1024 * 1024);
+        if (mb > MAX_ENTREGA_MB) {
+          msg.style.color = '#c0392b';
+          msg.textContent = `El archivo pesa ${mb.toFixed(1)} MB y el límite es ${MAX_ENTREGA_MB} MB. Comprimilo o entregá un enlace.`;
+          return;
+        }
+        msg.textContent = 'Leyendo el archivo...';
+        body = { claseId: cl.id, tipo: 'archivo', nombre: f.name, mime: f.type || '', data: await archivoABase64(f), practicaId };
+      }
+      const res = await apiFetch('/alumno/entregas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        msg.style.color = '#c0392b';
+        msg.textContent = d.error || 'No se pudo entregar.';
+        return;
+      }
+      // refresco solo la caja de entregas de esta clase
+      const rec = await apiFetch('/alumno/entregas?clase=' + encodeURIComponent(cl.id));
+      const rd = await rec.json().catch(() => ({ entregas: [] }));
+      cl.entregas = rd.entregas || [];
+      reconstruirCajaEntregas(caja, cl);
+    } catch (err) {
+      msg.style.color = '#c0392b';
+      msg.textContent = 'Error de red. Probá de nuevo.';
+    }
+  });
+
+  box.appendChild(form);
+  return box;
+}
+
+// reconstruye titulo + lista + formulario con los datos actualizados
+function reconstruirCajaEntregas(caja, cl) {
+  caja.innerHTML = '';
+  const tituloFila = document.createElement('div');
+  tituloFila.className = 'alumno-archivo';
+  const n = (cl.entregas || []).length;
+  tituloFila.innerHTML = `<small style="font-weight:800;color:var(--text-soft);letter-spacing:.4px">📤 MIS ENTREGAS${n ? ` (${n})` : ''}</small>`;
+  caja.appendChild(tituloFila);
+  const lista = (cl.entregas || []);
+  if (!lista.length) {
+    const vacia = document.createElement('div');
+    vacia.className = 'alumno-archivo';
+    vacia.innerHTML = '<span class="f-emoji" aria-hidden="true">📭</span><span class="info"><b>Todavía no entregaste nada acá.</b><small>Cuando tengas el trabajo listo, subilo por acá.</small></span>';
+    caja.appendChild(vacia);
+  } else {
+    lista.forEach((e) => caja.appendChild(filaEntrega(e)));
+  }
+  caja.appendChild(formEntrega(cl, caja));
+}
+
+function renderEntregasDeClase(det, cl) {
+  const caja = document.createElement('div');
+  caja.className = 'entregas-box';
+  det.appendChild(caja);
+  reconstruirCajaEntregas(caja, cl);
+}
+
 /* una clase con sus archivos */
 function renderClase(cl) {
   if (!(cl.archivos || []).length) return null;
@@ -228,6 +448,7 @@ function renderClase(cl) {
     det.appendChild(fila);
   });
   renderPracticasDeClase(det, cl);
+  renderEntregasDeClase(det, cl);
   det.appendChild(navClase(cl.id));
   return det;
 }

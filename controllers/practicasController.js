@@ -64,7 +64,7 @@ function practicasEnAlcance(rows, cursos) {
 
 // ── POST /api/prof/practicas ───────────────────────────────────────────────
 async function subir(req, res) {
-  const { claseId, nombre, mime = '', data } = req.body || {};
+  const { claseId, nombre, mime = '', data, fechaLimite = '' } = req.body || {};
   const clase = claseDe(claseId);
   if (!clase) return res.status(404).json({ error: 'Clase no encontrada.' });
   const data0 = await db.loadData();
@@ -80,10 +80,14 @@ async function subir(req, res) {
   if (data.length > MAX_B64) {
     return res.status(413).json({ error: 'El archivo supera el limite de 6 MB.' });
   }
+  // fecha limite opcional (YYYY-MM-DD): si el alumno entrega despues, se rechaza
+  let vence = String(fechaLimite || '').slice(0, 10);
+  if (vence && isNaN(new Date(vence + 'T12:00:00').getTime())) vence = '';
   const meta = {
     nombre: limpio,
     mime: String(mime || '').slice(0, 120) || null,
     size: Math.floor((data.length * 3) / 4),
+    fechaLimite: vence || null,
     subidoPor: String(req.user.id),
     subidoPorNombre: String(req.user.nombre_completo || ''),
     creado: new Date().toISOString()

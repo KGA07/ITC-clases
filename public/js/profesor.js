@@ -597,7 +597,7 @@ function renderPracticas() {
     fila.innerHTML =
       `<span class="p-mat-emoji" aria-hidden="true">🧩</span>` +
       `<span class="p-mat-nombre">${esc(p.nombre)}` +
-      `<small>${esc(titulos[p.claseId] || p.claseId || '--')}${p.size ? ' · ' + fmtSize(p.size) : ''}${p.creado ? ' · ' + fechaCorta(String(p.creado).slice(0, 10)) : ''}</small></span>`;
+      `<small>${esc(titulos[p.claseId] || p.claseId || '--')}${p.size ? ' · ' + fmtSize(p.size) : ''}${p.fechaLimite ? ' · ⏰ vence ' + esc(p.fechaLimite) : ''}${p.creado ? ' · ' + fechaCorta(String(p.creado).slice(0, 10)) : ''}</small></span>`;
     const acciones = document.createElement('span');
     acciones.className = 'p-mat-acciones';
     // mismo endpoint que el alumno usa; el token va en la URL porque la
@@ -647,7 +647,7 @@ async function subirPractica() {
     const res = await apiFetch('/prof/practicas', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ claseId: sel.value, nombre: file.name, mime: file.type, data: b64 })
+      body: JSON.stringify({ claseId: sel.value, nombre: file.name, mime: file.type, data: b64, fechaLimite: (document.getElementById('pPractFecha') || {}).value || '' })
     });
     const d = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(d.error || 'No se pudo subir la práctica.');
@@ -670,6 +670,176 @@ async function borrarPractica(p) {
 }
 
 // ── fin prácticas ────────────────────────────────────────────────────────────
+
+// ── Entregas: lo que los alumnos mandan y su corrección ────────────────────
+let entregasMias = [];
+let entregasCargadas = false;
+
+function llenarSelectEntregas() {
+  const sel = document.getElementById('pEntClase');
+  if (!sel) return;
+  const clases = clasesEnOrden();
+  sel.innerHTML = '<option value="">Todas las clases</option>' +
+    clases.map((cl) => `<option value="${esc(cl.id)}">${esc(cl.titulo)}</option>`).join('');
+}
+
+async function cargarEntregas() {
+  try {
+    const res = await apiFetch('/prof/entregas');
+    if (res.status === 401) return logout();
+    if (!res.ok) return;
+    const d = await res.json();
+    entregasMias = d.entregas || [];
+    entregasCargadas = true;
+    renderEntregas();
+  } catch { /* silencioso: la lista no es critica */ }
+}
+
+function renderEntregas() {
+  const sub = document.getElementById('pSubEntregas');
+  const caja = document.getElementById('pListaEntregas');
+  if (!caja) return;
+  const selClase = document.getElementById('pEntClase');
+  const selFiltro = document.getElementById('pEntFiltro');
+  const clase = selClase ? selClase.value : '';
+  const filtro = selFiltro ? selFiltro.value : '';
+  const titulos = {};
+  for (const cl of clasesEnOrden()) titulos[cl.id] = cl.titulo;
+  let rows = entregasMias.filter((e) => (!clase || String(e.claseId) === clase) && (!filtro || e.estado === filtro));
+  const sinCorregir = entregasMias.filter((e) => e.estado === 'entregada').length;
+  sub.textContent = `${entregasMias.length} entrega${entregasMias.length === 1 ? '' : 's'} de tu curso · ${sinCorregir} sin corregir. Lo que corrijas lo ve el alumno en su clase.`;
+  caja.innerHTML = '';
+  if (!rows.length) {
+    caja.innerHTML = '<p class="sub">' + (entregasMias.length ? 'Ninguna entrega con ese filtro.' : 'Todavía no hay entregas. Cuando un alumno entregue, aparece acá y en su clase.') + '</p>';
+    return;
+  }
+  rows.forEach((e) => {
+    const fila = document.createElement('div');
+    fila.className = 'p-mat-fila';
+    const esLink = e.tipo === 'enlace';
+    const estado = e.estado === 'corregida'
+      ? `✅ Corregida${e.nota !== null && e.nota !== undefined ? ' · ' + e.nota + '/10' : ''}`
+      : '⏳ Sin corregir';
+    fila.innerHTML =
+      `<span class="p-mat-emoji" aria-hidden="true">${esLink ? '🔗' : '📤'}</span>` +
+      `<span class="p-mat-nombre">${esc(esLink ? 'Trabajo por enlace' : e.nombre)}` +
+      `<small>${esc(e.alumnoNombre || e.alumnoId)} · ${esc(titulos[e.claseId] || e.claseId || '--')}` +
+      `${e.practicaNombre ? ' · responde a: ' + esc(e.practicaNombre) : ''}` +
+      `${e.creado ? ' · ' + fechaCorta(String(e.creado).slice(0, 10)) : ''} · ${estado}` +
+      `${e.devolucion ? ' · 💬 ' + esc(e.devolucion.slice(0, 60)) + (e.devolucion.length > 60 ? '…' : '') : ''}</small></span>`;
+    const acciones = document.createElement('span');
+    acciones.className = 'p-mat-acciones';
+    if (esLink) {
+      const abrir = document.createElement('button');
+      abrir.type = 'button';
+      abrir.className = 'btn btn-ghost btn-sm';
+      abrir.textContent = '🔗 Abrir';
+      abrir.addEventListener('click', () => window.open(e.enlace, '_blank', 'noopener'));
+      acciones.appendChild(abrir);
+    } else {
+      const url = `/api/entregas/${encodeURIComponent(e.id)}/file?t=${encodeURIComponent(getToken())}`;
+      const ver = document.createElement('button');
+      ver.type = 'button';
+      ver.className = 'btn btn-ghost btn-sm';
+      ver.textContent = '👁 Ver';
+      ver.addEventListener('click', () => window.open(url, '_blank', 'noopener'));
+      const bajo = document.createElement('a');
+      bajo.className = 'btn btn-ghost btn-sm';
+      bajo.textContent = '⬇ Descargar';
+      bajo.href = url + '&dl=1';
+      acciones.appendChild(ver);
+      acciones.appendChild(bajo);
+    }
+    const cor = document.createElement('button');
+    cor.type = 'button';
+    cor.className = 'btn btn-primary btn-sm';
+    cor.textContent = e.estado === 'corregida' ? '✏️ Recorregir' : '✅ Corregir';
+    cor.addEventListener('click', () => abrirCorreccion(e, fila));
+    const bor = document.createElement('button');
+    bor.type = 'button';
+    bor.className = 'btn btn-ghost btn-sm';
+    bor.textContent = '🗑️';
+    bor.title = 'Borrar entrega';
+    bor.addEventListener('click', () => borrarEntrega(e));
+    acciones.appendChild(cor);
+    acciones.appendChild(bor);
+    fila.appendChild(acciones);
+    caja.appendChild(fila);
+  });
+}
+
+function abrirCorreccion(e, fila) {
+  // evita formularios duplicados
+  const viejo = fila.parentElement.querySelector('.form-correccion');
+  if (viejo) viejo.remove();
+  const form = document.createElement('div');
+  form.className = 'form-correccion p-card';
+  form.style.cssText = 'margin:6px 0 12px;padding:12px;display:flex;flex-direction:column;gap:8px';
+  const info = document.createElement('b');
+  info.textContent = (e.alumnoNombre || e.alumnoId) + ' — ' + (e.nombre || 'Trabajo por enlace');
+  const filaNota = document.createElement('div');
+  filaNota.style.cssText = 'display:flex;gap:10px;align-items:center;flex-wrap:wrap';
+  const nota = document.createElement('input');
+  nota.type = 'number';
+  nota.min = '0';
+  nota.max = '10';
+  nota.step = '0.5';
+  nota.placeholder = 'Nota 0 a 10 (opcional)';
+  nota.value = (e.nota !== null && e.nota !== undefined) ? String(e.nota) : '';
+  nota.style.cssText = 'width:180px';
+  filaNota.appendChild(nota);
+  form.appendChild(info);
+  form.appendChild(filaNota);
+  const dev = document.createElement('textarea');
+  dev.placeholder = 'Devolución para el alumno (qué está bien, qué ajustar...)';
+  dev.rows = 3;
+  dev.value = e.devolucion || '';
+  form.appendChild(dev);
+  const filaBtn = document.createElement('div');
+  filaBtn.style.cssText = 'display:flex;gap:8px';
+  const ok = document.createElement('button');
+  ok.type = 'button';
+  ok.className = 'btn btn-primary btn-sm';
+  ok.textContent = 'Guardar corrección';
+  const cancelar = document.createElement('button');
+  cancelar.type = 'button';
+  cancelar.className = 'btn btn-ghost btn-sm';
+  cancelar.textContent = 'Cancelar';
+  cancelar.addEventListener('click', () => form.remove());
+  ok.addEventListener('click', async () => {
+    ok.disabled = true;
+    try {
+      const res = await apiFetch(`/prof/entregas/${encodeURIComponent(e.id)}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nota: nota.value === '' ? null : nota.value, devolucion: dev.value })
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'No se pudo guardar.');
+      toast('✓ Corrección guardada: el alumno la ve en su clase');
+      form.remove();
+      await cargarEntregas();
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      ok.disabled = false;
+    }
+  });
+  filaBtn.appendChild(ok);
+  filaBtn.appendChild(cancelar);
+  form.appendChild(filaBtn);
+  fila.after(form);
+}
+
+async function borrarEntrega(e) {
+  if (!confirm(`¿Borrar la entrega de ${e.alumnoNombre || e.alumnoId}?`)) return;
+  const res = await apiFetch(`/prof/entregas/${encodeURIComponent(e.id)}`, { method: 'DELETE' });
+  if (!res.ok) return toast((await res.json().catch(() => ({}))).error || 'No se pudo borrar.');
+  toast('Entrega borrada');
+  cargarEntregas();
+}
+
+// ── fin entregas ────────────────────────────────────────────────────────────
 
 // ── nav + boot ─────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -713,7 +883,16 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.p-nav-item').forEach((b) => {
     // al entrar a la sección refrescamos la lista (queda al día)
     if (b.dataset.sec === 'practicas') b.addEventListener('click', () => { llenarSelectPracticas(); cargarPracticas(); });
+    if (b.dataset.sec === 'entregas') b.addEventListener('click', () => { llenarSelectEntregas(); cargarEntregas(); });
   });
+
+  // entregas: wiring
+  const btnEnt = document.getElementById('pBtnVerEntregas');
+  if (btnEnt) btnEnt.addEventListener('click', () => { llenarSelectEntregas(); cargarEntregas(); });
+  const selEntClase = document.getElementById('pEntClase');
+  if (selEntClase) selEntClase.addEventListener('change', renderEntregas);
+  const selEntFiltro = document.getElementById('pEntFiltro');
+  if (selEntFiltro) selEntFiltro.addEventListener('change', renderEntregas);
 
   // alumnos: wiring
   const btnNuevoAl = document.getElementById('pBtnNuevoAlumno');
