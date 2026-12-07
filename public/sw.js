@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE = 'itc-clases-v50';
+const CACHE = 'itc-clases-v51';
 const ASSETS = [
   '/',
   '/inicio',

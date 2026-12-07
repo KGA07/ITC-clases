@@ -102,6 +102,19 @@ function esNueva(cl) {
   return !isNaN(t) && Date.now() - t <= 7 * 24 * 60 * 60 * 1000;
 }
 
+/* cartel NUEVA / ACTUALIZADO de la clase (Ola 2). El server calcula con la
+   ultima vista guardada (v:) y las fechas de modificacion del catalogo; si
+   no llegan, se cae al criterio viejo por fecha de habilitacion local. */
+function etiquetaClase(cl) {
+  const act = cl.actualizado === true;
+  const nue = cl.actualizado === undefined && cl.nuevo === undefined
+    ? (esNueva(cl) && !leidos.has(cl.id))
+    : cl.nuevo === true;
+  if (act) return ' <span class="badge-act" title="Hay material de esta clase actualizado despu&eacute;s de tu &uacute;ltima visita">ACTUALIZADO</span>';
+  if (nue) return ' <span class="badge-nuevo" title="Clase habilitada hace poco: todav&iacute;a no la viste">NUEVA</span>';
+  return '';
+}
+
 /* flechas prev/next: navega entre las clases habilitadas del curso */
 function navClase(claseId) {
   const nav = document.createElement('div');
@@ -500,7 +513,7 @@ function renderClase(cl) {
   det.dataset.nombre = `${cl.titulo} ${cl.archivos.map((f) => f.nombre).join(' ')}` +
     ` ${(cl.practicas || []).map((p) => p.nombre).join(' ')}`.toLowerCase();
   const sum = document.createElement('summary');
-  const nueva = esNueva(cl) ? ' <span class="badge-nuevo">NUEVA</span>' : '';
+  const nueva = etiquetaClase(cl);
   sum.innerHTML = `<span class="sum-txt">📘 ${esc(cl.titulo)}${nueva}<small style="font-weight:600;color:var(--text-soft)"> · ${cl.archivos.length} materiales${nPrac ? ` · ${nPrac} práctica${nPrac === 1 ? '' : 's'}` : ''}</small></span>`;
   sum.appendChild(btnVisto(cl.id));
   sum.appendChild(btnDuda(cl));

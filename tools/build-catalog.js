@@ -433,6 +433,8 @@ function archivosDeClase(claseId, dirAbs, relBaseAbs) {
         ruta,
         archivos: innerCount,
         url: '',
+        // fecha de modificacion (avisos ACTUALIZADO): mtime de la carpeta local
+        modificado: fs.statSync(full).mtime.toISOString(),
         ...interactivo,
         descripcion: interactivo.embedUrl ? 'Ejercicio interactivo para abrir en la pagina' : 'Carpeta con archivos'
       });
@@ -451,6 +453,8 @@ function archivosDeClase(claseId, dirAbs, relBaseAbs) {
         ruta,
         url: '',
         embebible: isHtml,
+        // fecha de modificacion (M2 avisos ACTUALIZADO): mtime del archivo local
+        modificado: st.mtime.toISOString(),
         ...(interactive || {}),
         descripcion: interactive && interactive.embedUrl ? 'Ejercicio interactivo para abrir en la pagina' : ''
       });
@@ -621,6 +625,7 @@ function construirHerramientas(root) {
       ruta: f,
       url: '',
       embebible: f.toLowerCase().endsWith('.html'),
+      modificado: st.mtime.toISOString(),
       descripcion: 'Herramienta del docente'
     });
   }

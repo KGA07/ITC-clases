@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const db = require('../data/db');
 const { getCatalog } = require('../data/catalog');
+const avisosLib = require('../lib/avisos');
 
 // ── Utilidades ──────────────────────────────────────────────────────────────
 function passwordGenerada() {
@@ -320,6 +321,10 @@ async function catalogoAlumno(req, res) {
         conBloqueadas: true,
         detalleClase: (cl) => ({ fh: ctx.fhClase(cl), motivo: ctx.motivoClase(cl) })
       });
+      // Etiquetas NUEVO / ACTUALIZADO (Ola 2): los datos ya existen (hb fecha
+      // de habilitacion, v: ultima vista del alumno, modificado del catalogo).
+      // Librearias de datos para el alumno; el front solo pinta el cartel.
+      const vistasAl = (data.vistas || {})[String(ctx.alumno.id)] || {};
       // resumen para la barra de progreso (solo clases habilitadas)
       let clases = 0, materiales = 0, bloqueadas = 0;
       for (const m of vista.modulos) for (const cl of m.clases) {
@@ -333,6 +338,13 @@ async function catalogoAlumno(req, res) {
         cl.entregas = mias;
         // recuperacion de esta clase, si la pidio (M4)
         cl.recuperacion = recsPorClase[String(cl.id)] || null;
+        // NUEVO / ACTUALIZADO (lib/avisos.js)
+        const avisos = avisosLib.calcular(
+          { fh: cl.fh, archivos: cl.archivos },
+          { vista: vistasAl[String(cl.id)] || null }
+        );
+        cl.nuevo = avisos.nuevo;
+        cl.actualizado = avisos.actualizado;
       }
       vista.totalClases = clases;
       vista.totalMateriales = materiales;
