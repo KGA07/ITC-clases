@@ -979,6 +979,52 @@ async function renovarCupos(a) {
 // ── fin recuperaciones ──────────────────────────────────────────────────────
 
 // ── nav + boot ─────────────────────────────────────────────────────────────
+  // —— WhatsApp: aviso pre-armado (etapa 1 del plan) ——
+  async function cargarWhatsApp() {
+    try {
+      const d = await apiFetch('/prof/wa');
+      const g = document.getElementById('pWaGrupo');
+      if (g) g.value = d.grupoUrl || '';
+      const t = document.getElementById('pWaTexto');
+      if (t) t.value = d.texto || '';
+    } catch (e) { toast(e.message); }
+  }
+
+  async function guardarWaGrupo() {
+    try {
+      const g = document.getElementById('pWaGrupo');
+      const r = await apiFetch('/prof/wa', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grupoUrl: g ? g.value : '' }) });
+      if (g) g.value = r.grupoUrl || '';
+      toast(r.grupoUrl ? 'Link del grupo guardado.' : 'Link del grupo borrado.');
+    } catch (e) { toast(e.message); }
+  }
+
+  function copiarWaTexto() {
+    const t = document.getElementById('pWaTexto');
+    if (!t) return;
+    const listo = () => toast('Texto copiado: pegalo en tu grupo.');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(t.value).then(listo, () => { t.select(); document.execCommand('copy'); listo(); });
+    } else {
+      t.select();
+      document.execCommand('copy');
+      listo();
+    }
+  }
+
+  function abrirWaGrupo() {
+    const g = document.getElementById('pWaGrupo');
+    const url = String((g && g.value) || '').trim();
+    if (!url) { toast('Primero cargá y guardá el link de tu grupo.'); return; }
+    window.open(url, '_blank', 'noopener');
+  }
+
+  function compartirWa() {
+    const t = document.getElementById('pWaTexto');
+    if (!t || !t.value) return;
+    window.open('https://wa.me/?text=' + encodeURIComponent(t.value), '_blank', 'noopener');
+  }
+
 document.addEventListener('DOMContentLoaded', () => {
   // vista previa: el admin abrió /profesor#pi=<token>. El token va a memoria,
   // se limpia el hash de la URL y la sesión del admin no se toca.
@@ -1022,7 +1068,18 @@ document.addEventListener('DOMContentLoaded', () => {
     if (b.dataset.sec === 'practicas') b.addEventListener('click', () => { llenarSelectPracticas(); cargarPracticas(); });
     if (b.dataset.sec === 'entregas') b.addEventListener('click', () => { llenarSelectEntregas(); cargarEntregas(); });
     if (b.dataset.sec === 'recuperaciones') b.addEventListener('click', cargarRecuperaciones);
+    if (b.dataset.sec === 'whatsapp') b.addEventListener('click', () => cargarWhatsApp());
   });
+
+  // whatsapp: wiring
+  const btnWaGuardar = document.getElementById('pBtnWaGuardar');
+  if (btnWaGuardar) {
+    btnWaGuardar.addEventListener('click', guardarWaGrupo);
+    document.getElementById('pBtnWaRegenerar').addEventListener('click', cargarWhatsApp);
+    document.getElementById('pBtnWaCopiar').addEventListener('click', copiarWaTexto);
+    document.getElementById('pBtnWaAbrir').addEventListener('click', abrirWaGrupo);
+    document.getElementById('pBtnWaCompartir').addEventListener('click', compartirWa);
+  }
 
   // entregas: wiring
   const btnEnt = document.getElementById('pBtnVerEntregas');

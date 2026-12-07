@@ -37,7 +37,8 @@
       <button type="button" class="p-nav-item" data-sec="practicas">🧩 Mis Prácticas</button>
       <button type="button" class="p-nav-item" data-sec="entregas">📥 Entregas</button>
       <button type="button" class="p-nav-item" data-sec="recuperaciones">🎟️ Recuperaciones</button>
-      <a class="p-nav-item" href="/calendario" style="text-decoration:none">🗓️ Calendario</a>
+      <a class="p-nav-item" href="/calendario" style="text-decoration:none">📅 Calendario</a>
+      <button type="button" class="p-nav-item" data-sec="whatsapp">📱 WhatsApp</button>
     </nav>
     <div class="p-side-pie">
       <b id="pDocenteNombre">…</b>
@@ -152,6 +153,29 @@
           <small class="sub" style="display:block;padding:0 12px 10px">Rechazar NO devuelve el cupo solo: si corresponde, usá «Rechazar y devolver cupo». Para renovar los cupos de un alumno, andá a Mis Alumnos y usá «➕1 cupo».</small>
         </div>
         <div id="pListaRecuperaciones"></div>
+      </section>
+
+      <!-- WHATSAPP: aviso pre-armado (etapa 1 del plan, sin costo) -->
+      <section data-panel="whatsapp" class="hidden">
+        <h1 class="p-h1">Aviso por WhatsApp</h1>
+        <p class="sub">Te arma el aviso de la semana con las fechas del calendario y las prácticas, listo para pegar en tu grupo de difusión. Vos controlás qué sale y cuándo: nada se manda solo.</p>
+        <div class="p-card">
+          <div class="p-card-head"><b>📱 Aviso del día</b></div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0">
+            <label for="pWaGrupo" style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px">Link de tu grupo de difusión
+              <input type="url" id="pWaGrupo" placeholder="https://chat.whatsapp.com/...">
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="pBtnWaGuardar">Guardar link</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pBtnWaRegenerar">🔄 Regenerar aviso</button>
+          </div>
+          <textarea id="pWaTexto" rows="14" style="width:100%;font-family:inherit;padding:10px;box-sizing:border-box" spellcheck="false"></textarea>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;padding:10px 0 4px">
+            <button type="button" class="btn btn-primary btn-sm" id="pBtnWaCopiar">📋 Copiar texto</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pBtnWaAbrir">🌐 Abrir grupo</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="pBtnWaCompartir">📤 Compartir (elegir chat)</button>
+          </div>
+          <small class="sub" style="display:block;padding:0 12px 10px">Podés editar el texto antes de copiarlo. «Abrir grupo» usa el link de invitación que cargaste; si no lo cargaste, «Compartir» te deja elegir el chat desde WhatsApp.</small>
+        </div>
       </section>
     </div>
   </main>
