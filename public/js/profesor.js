@@ -69,6 +69,13 @@ async function cargar(cursoId = '') {
     llenarSelectPracticas();
     cargarPracticas();
     cargarSemaforo();
+    // el correo confirmado es requisito para recibir los avisos del aula:
+    // si falta, se avisa apenas entra (la gestion esta en la seccion WhatsApp)
+    if (estado.docente && estado.docente.emailOk === false) {
+      toast(estado.docente.email
+        ? '⚠️ Tu correo esta sin confirmar: confirmalo en la seccion WhatsApp.'
+        : '⚠️ Carga y confirma tu correo en la seccion WhatsApp.');
+    }
   } catch (e) {
     toast(e.message);
     document.getElementById('pLoading').classList.add('hidden');
@@ -979,23 +986,71 @@ async function renovarCupos(a) {
 // ── fin recuperaciones ──────────────────────────────────────────────────────
 
 // ── nav + boot ─────────────────────────────────────────────────────────────
-  // —— WhatsApp: aviso pre-armado (etapa 1 del plan) ——
-  async function cargarWhatsApp() {
+  // —— WhatsApp: aviso pre-armado por curso + correo confirmable (etapa 1) ——
+  async function cargarWhatsApp(cursoId = '') {
     try {
-      const d = await apiFetch('/prof/wa');
+      const d = await apiFetch('/prof/wa' + (cursoId ? `?curso=${encodeURIComponent(cursoId)}` : ''));
+      const sel = document.getElementById('pWaCurso');
+      if (sel) {
+        sel.innerHTML = (d.cursos || []).map((c) => `<option value="${esc(c.id)}" ${c.id === d.curso ? 'selected' : ''}>${esc(c.nombre)}</option>`).join('');
+        sel.onchange = () => cargarWhatsApp(sel.value);
+      }
       const g = document.getElementById('pWaGrupo');
       if (g) g.value = d.grupoUrl || '';
       const t = document.getElementById('pWaTexto');
       if (t) t.value = d.texto || '';
+      pintarCorreo(d.correo, d.smtp);
     } catch (e) { toast(e.message); }
+  }
+
+  /* estado del correo del docente: chip verde/amarillo + inputs precargados */
+  function pintarCorreo(correo, smtp) {
+    const c = correo || {};
+    const estado = document.getElementById('pWaEmailEstado');
+    const inEmail = document.getElementById('pWaEmail');
+    if (inEmail && c.email) inEmail.value = c.email;
+    if (estado) {
+      estado.textContent = c.emailOk ? '✅ Confirmado' : (c.email ? '⚠️ Sin confirmar' : '⚠️ Cargá tu correo');
+      estado.style.color = c.emailOk ? '#16a34a' : '#b45309';
+    }
+    const nota = document.getElementById('pWaEmailNota');
+    if (nota && !c.emailOk && smtp === false && c.email) {
+      nota.textContent = 'El correo del aula todavía no puede enviar (SMTP sin configurar): el código te aparece como aviso al pedirlo, para que puedas confirmar ya.';
+    }
   }
 
   async function guardarWaGrupo() {
     try {
+      const sel = document.getElementById('pWaCurso');
       const g = document.getElementById('pWaGrupo');
-      const r = await apiFetch('/prof/wa', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ grupoUrl: g ? g.value : '' }) });
+      const r = await apiFetch('/prof/wa', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ cursoId: sel ? sel.value : '', grupoUrl: g ? g.value : '' }) });
       if (g) g.value = r.grupoUrl || '';
-      toast(r.grupoUrl ? 'Link del grupo guardado.' : 'Link del grupo borrado.');
+      toast(r.grupoUrl ? 'Link del grupo guardado para este curso.' : 'Link del grupo borrado.');
+    } catch (e) { toast(e.message); }
+  }
+
+  async function pedirCodigoWa() {
+    try {
+      const inEmail = document.getElementById('pWaEmail');
+      const r = await apiFetch('/prof/email', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: inEmail ? inEmail.value : '' }) });
+      const inCod = document.getElementById('pWaCodigo');
+      if (r.codigo && inCod) {
+        inCod.value = r.codigo;
+        toast('El correo del aula todavía no puede enviar: tu código es ' + r.codigo + ' (ya cargado en el campo).');
+      } else {
+        toast('Código enviado a ' + r.email + '. Revisá tu correo y cargalo acá.');
+      }
+    } catch (e) { toast(e.message); }
+  }
+
+  async function confirmarCodigoWa() {
+    try {
+      const inCod = document.getElementById('pWaCodigo');
+      const r = await apiFetch('/prof/email/confirmar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: inCod ? inCod.value : '' }) });
+      if (estado && estado.docente) estado.docente.emailOk = true;
+      pintarCorreo({ email: r.email, emailOk: true }, undefined);
+      if (inCod) inCod.value = '';
+      toast('Correo confirmado: ya vas a recibir los avisos del aula.');
     } catch (e) { toast(e.message); }
   }
 
@@ -1015,7 +1070,7 @@ async function renovarCupos(a) {
   function abrirWaGrupo() {
     const g = document.getElementById('pWaGrupo');
     const url = String((g && g.value) || '').trim();
-    if (!url) { toast('Primero cargá y guardá el link de tu grupo.'); return; }
+    if (!url) { toast('Primero cargá y guardá el link del grupo de este curso.'); return; }
     window.open(url, '_blank', 'noopener');
   }
 
@@ -1075,10 +1130,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnWaGuardar = document.getElementById('pBtnWaGuardar');
   if (btnWaGuardar) {
     btnWaGuardar.addEventListener('click', guardarWaGrupo);
-    document.getElementById('pBtnWaRegenerar').addEventListener('click', cargarWhatsApp);
+    document.getElementById('pBtnWaRegenerar').addEventListener('click', () => cargarWhatsApp());
     document.getElementById('pBtnWaCopiar').addEventListener('click', copiarWaTexto);
     document.getElementById('pBtnWaAbrir').addEventListener('click', abrirWaGrupo);
     document.getElementById('pBtnWaCompartir').addEventListener('click', compartirWa);
+    document.getElementById('pBtnWaEmail').addEventListener('click', pedirCodigoWa);
+    document.getElementById('pBtnWaConfirmar').addEventListener('click', confirmarCodigoWa);
   }
 
   // entregas: wiring

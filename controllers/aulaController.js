@@ -102,7 +102,7 @@ async function panel(req, res) {
   }
 
   res.json({
-    docente: { id: docente.id, nombre_completo: docente.nombre_completo, curso: activo, cursos: mis, horario: docente.horario || '' },
+    docente: { id: docente.id, nombre_completo: docente.nombre_completo, curso: activo, cursos: mis, horario: docente.horario || '', email: docente.email || '', emailOk: !!docente.emailOk },
     nombreCurso: curso ? curso.nombre : '',
     curso: curso ? vistaCursoLiviana(curso) : null,
     cursosAsignados: infoCursos,

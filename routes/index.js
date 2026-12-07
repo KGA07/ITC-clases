@@ -108,10 +108,12 @@ router.put('/prof/feriados', apiLimiter, auth, profAuth, calCtrl.guardarFeriado)
 router.delete('/prof/feriados/:fecha', apiLimiter, auth, profAuth, calCtrl.borrarFeriado);
 router.get('/alumno/calendario', apiLimiter, auth, alumnoAuth, calCtrl.calendarioAlumno);
 
-// —— Aviso por WhatsApp (plan 6.4.3 etapa 1): texto pre-armado + link del grupo ——
+// —— Aviso por WhatsApp (plan 6.4.3 etapa 1) + correo confirmable del docente ——
 const waCtrl = require('../controllers/waController');
 router.get('/prof/wa', apiLimiter, auth, profAuth, waCtrl.ver);
 router.put('/prof/wa', apiLimiter, auth, profAuth, waCtrl.guardar);
+router.post('/prof/email', apiLimiter, auth, profAuth, waCtrl.pedirCodigo);
+router.post('/prof/email/confirmar', apiLimiter, auth, profAuth, waCtrl.confirmarCodigo);
 
 router.get('/media/:fileId', apiLimiter, auth, serveFile);
 

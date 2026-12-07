@@ -157,12 +157,29 @@
 
       <!-- WHATSAPP: aviso pre-armado (etapa 1 del plan, sin costo) -->
       <section data-panel="whatsapp" class="hidden">
-        <h1 class="p-h1">Aviso por WhatsApp</h1>
-        <p class="sub">Te arma el aviso de la semana con las fechas del calendario y las prácticas, listo para pegar en tu grupo de difusión. Vos controlás qué sale y cuándo: nada se manda solo.</p>
+        <h1 class="p-h1">Aviso por WhatsApp y tu correo</h1>
+        <p class="sub">Confirmá tu correo para recibir los avisos del aula, y armá el aviso de la semana de cada curso para pegar en tu grupo de difusión. Vos controlás qué sale y cuándo: nada se manda solo.</p>
         <div class="p-card">
-          <div class="p-card-head"><b>📱 Aviso del día</b></div>
+          <div class="p-card-head"><b>📧 Tu correo de docente</b><span id="pWaEmailEstado" style="margin-left:auto;font-weight:700"></span></div>
           <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0">
-            <label for="pWaGrupo" style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px">Link de tu grupo de difusión
+            <label for="pWaEmail" style="flex:1;min-width:260px;display:flex;flex-direction:column;gap:4px">Correo (recibe los recordatorios y avisos del aula)
+              <input type="email" id="pWaEmail" placeholder="tu@correo.com">
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="pBtnWaEmail">Enviar código</button>
+            <label for="pWaCodigo" style="display:flex;flex-direction:column;gap:4px">Código
+              <input type="text" id="pWaCodigo" placeholder="6 dígitos" maxlength="6" inputmode="numeric" style="width:130px">
+            </label>
+            <button type="button" class="btn btn-primary btn-sm" id="pBtnWaConfirmar">Confirmar</button>
+          </div>
+          <small class="sub" style="display:block;padding:0 12px 10px" id="pWaEmailNota">Te mandamos un código por correo e ingresalo acá (vence en 30 minutos). Podés pedir otro cuando quieras.</small>
+        </div>
+        <div class="p-card">
+          <div class="p-card-head"><b>📱 Aviso del día por curso</b></div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:12px 0">
+            <label for="pWaCurso" style="display:flex;flex-direction:column;gap:4px">Curso
+              <select id="pWaCurso"></select>
+            </label>
+            <label for="pWaGrupo" style="flex:1;min-width:280px;display:flex;flex-direction:column;gap:4px">Link del grupo de difusión de ESTE curso
               <input type="url" id="pWaGrupo" placeholder="https://chat.whatsapp.com/...">
             </label>
             <button type="button" class="btn btn-primary btn-sm" id="pBtnWaGuardar">Guardar link</button>
@@ -174,7 +191,7 @@
             <button type="button" class="btn btn-ghost btn-sm" id="pBtnWaAbrir">🌐 Abrir grupo</button>
             <button type="button" class="btn btn-ghost btn-sm" id="pBtnWaCompartir">📤 Compartir (elegir chat)</button>
           </div>
-          <small class="sub" style="display:block;padding:0 12px 10px">Podés editar el texto antes de copiarlo. «Abrir grupo» usa el link de invitación que cargaste; si no lo cargaste, «Compartir» te deja elegir el chat desde WhatsApp.</small>
+          <small class="sub" style="display:block;padding:0 12px 10px">Cada curso tiene su grupo: cambiá el curso arriba y cargá su link. Podés editar el texto antes de copiarlo. «Abrir grupo» usa el link de invitación que cargaste; si no lo cargaste, «Compartir» te deja elegir el chat desde WhatsApp.</small>
         </div>
       </section>
     </div>

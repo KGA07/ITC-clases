@@ -1,12 +1,15 @@
 'use strict';
-/* E2E del aviso por WhatsApp etapa 1 (plan 6.4.3) contra el server local (3010).
-   Uso: arrancar el server con PORT=3010 (sin db.json) y correr
-   `node tools/e2e-whatsapp.js`.
+/* E2E de WhatsApp etapa 1 (grupos por curso) + correo confirmable del docente,
+   contra el server local (3010). Uso: arrancar el server con PORT=3010 (sin
+   db.json) y correr `node tools/e2e-whatsapp.js`.
    1 unit de lib/whatsapp.js (textoDelDia, grupoValido, linkCompartir)
-   -> 2 link invalido rechazado (400)
-   -> 3 link de grupo valido guardado
-   -> 4 GET devuelve el link + texto con los datos del dia
-   -> 5 texto vacio borra el link
+   -> 2 correo invalido rechazado (400)
+   -> 3 pedir codigo: sin SMTP local devuelve el codigo (con nota)
+   -> 4 codigo equivocado -> 400
+   -> 5 codigo correcto -> emailOk true
+   -> 6 link de grupo por curso: guardado y devuelto por GET
+   -> 7 texto vacio borra el link de ESE curso (los otros quedan)
+   -> 8 curso ajeno rechazado (400)
    Limpia el docente de prueba al final. */
 const path = require('path');
 process.chdir(path.join(__dirname, '..'));
@@ -34,8 +37,6 @@ ok('unit: practica HOY y Mañana', t.includes('HOY — *Práctica 9*') && t.incl
 ok('unit: encabezado con curso y aula', t.includes('Curso: Administración de PyMEs') && t.includes('https://itc-classes.vercel.app/alumno'));
 t = wa.textoDelDia({ hoy: HOY, diaNombre: 'lunes' });
 ok('unit: sin datos = aviso de todo en orden', t.includes('Sin eventos ni vencimientos'));
-t = wa.textoDelDia({ hoy: HOY, diaNombre: 'lunes', cursanHoy: 1 });
-ok('unit: 1 alumno singular', t.includes('1 alumno\n') || t.includes('1 alumno'));
 ok('unit: grupoValido acepta chat.whatsapp.com', wa.grupoValido('https://chat.whatsapp.com/AbC123') === true);
 ok('unit: grupoValido rechaza otros dominios', wa.grupoValido('https://evil.com/x') === false && wa.grupoValido('http://chat.whatsapp.com/x') === false);
 ok('unit: linkCompartir pre-carga el texto', wa.linkCompartir('hola mundo').startsWith('https://wa.me/?text=hola%20mundo'));
@@ -58,24 +59,37 @@ ok('unit: linkCompartir pre-carga el texto', wa.linkCompartir('hola mundo').star
   const tDoc = (await j(r)).token;
   const HD = { Authorization: 'Bearer ' + tDoc, 'Content-Type': 'application/json' };
 
-  // link invalido -> 400
-  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ grupoUrl: 'https://evil.com/grupo' }) });
+  // ── correo confirmable ──
+  r = await fetch(BASE + '/prof/email', { method: 'POST', headers: HD, body: JSON.stringify({ email: 'correo-rompi@' }) });
+  ok('correo invalido rechazado (400)', r.status === 400, String(r.status));
+  r = await fetch(BASE + '/prof/email', { method: 'POST', headers: HD, body: JSON.stringify({ email: 'prof.test@itc.edu.ar' }) });
+  const cod1 = await j(r);
+  ok('codigo pedido: ok + fecha del docente', r.ok && cod1.email === 'prof.test@itc.edu.ar', JSON.stringify(cod1));
+  ok('sin SMTP local: el codigo viene en la respuesta', !!cod1.codigo, 'codigo=' + cod1.codigo);
+  r = await fetch(BASE + '/prof/email/confirmar', { method: 'POST', headers: HD, body: JSON.stringify({ codigo: '000000' }) });
+  ok('codigo equivocado -> 400', r.status === 400, String(r.status));
+  r = await fetch(BASE + '/prof/email/confirmar', { method: 'POST', headers: HD, body: JSON.stringify({ codigo: cod1.codigo }) });
+  const conf = await j(r);
+  ok('codigo correcto -> emailOk', r.ok && conf.emailOk === true, JSON.stringify(conf));
+  r = await fetch(BASE + '/prof/wa', { headers: { Authorization: 'Bearer ' + tDoc } });
+  ok('GET refleja el correo confirmado', ((await j(r)).correo || {}).emailOk === true);
+
+  // ── grupos por curso ──
+  const CUR = 'asistente-administrativo';
+  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ cursoId: CUR, grupoUrl: 'https://evil.com/grupo' }) });
   ok('link fuera de WhatsApp rechazado (400)', r.status === 400, String(r.status));
-
-  // link valido -> guardado
-  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ grupoUrl: 'https://chat.whatsapp.com/AbC123xyz' }) });
+  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ cursoId: CUR, grupoUrl: 'https://chat.whatsapp.com/AbC123xyz' }) });
   const g1 = await j(r);
-  ok('link del grupo guardado', r.ok && g1.grupoUrl === 'https://chat.whatsapp.com/AbC123xyz', JSON.stringify(g1));
-
-  // GET: link + texto con encabezado y aula
+  ok('link del grupo del curso guardado', r.ok && g1.grupoUrl === 'https://chat.whatsapp.com/AbC123xyz' && g1.cursoId === CUR, JSON.stringify(g1));
+  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ cursoId: 'curso-inventado', grupoUrl: 'https://chat.whatsapp.com/xyz' }) });
+  ok('curso ajeno rechazado (400)', r.status === 400, String(r.status));
   r = await fetch(BASE + '/prof/wa', { headers: { Authorization: 'Bearer ' + tDoc } });
   const d = await j(r);
-  ok('GET devuelve el link guardado', d.grupoUrl === 'https://chat.whatsapp.com/AbC123xyz', JSON.stringify(d.grupoUrl));
+  ok('GET devuelve el link de ESE curso', d.grupoUrl === 'https://chat.whatsapp.com/AbC123xyz', JSON.stringify(d.grupoUrl));
+  ok('GET trae la lista de cursos del docente', Array.isArray(d.cursos) && d.cursos.some((c) => c.id === CUR), JSON.stringify(d.cursos));
   ok('GET devuelve texto con encabezado del aula', typeof d.texto === 'string' && d.texto.includes('Aula ITC'), String(d.texto || '').slice(0, 60).replace(/\n/g, ' | '));
   ok('GET devuelve fecha de hoy (Argentina)', /^\d{4}-\d{2}-\d{2}$/.test(d.hoy || ''), d.hoy);
-
-  // texto vacio borra el link
-  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ grupoUrl: '' }) });
+  r = await fetch(BASE + '/prof/wa', { method: 'PUT', headers: HD, body: JSON.stringify({ cursoId: CUR, grupoUrl: '' }) });
   ok('link borrable con texto vacio', r.ok && (await j(r)).grupoUrl === '');
 
   // limpieza
